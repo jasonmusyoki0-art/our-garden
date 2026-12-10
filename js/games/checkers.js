@@ -1,0 +1,22 @@
+/* ⚫ Checkers: play on separate phones, anywhere. Mandatory jumps, multi-jumps, kings. */
+(function () {
+  const LN = (window.LN = window.LN || {}); LN.games = LN.games || {};
+  const fresh = () => { const b = Array(64).fill(""); for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2) { if (r < 3) b[r * 8 + c] = "b"; else if (r > 4) b[r * 8 + c] = "a"; } return { b, turn: "a", chain: -1, winner: "" }; };
+  const own = (p, w) => p && p.toLowerCase() === w, kingP = (p) => p === p.toUpperCase();
+  const dirs = (p) => (kingP(p) ? [[-1, -1], [-1, 1], [1, -1], [1, 1]] : p === "a" ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]);
+  const movesFor = (b, i) => { const p = b[i], r = Math.floor(i / 8), c = i % 8, out = []; if (!p) return out; for (const [dr, dc] of dirs(p)) { const r1 = r + dr, c1 = c + dc, r2 = r + 2 * dr, c2 = c + 2 * dc; if (r1 < 0 || r1 > 7 || c1 < 0 || c1 > 7) continue; const t = b[r1 * 8 + c1]; if (!t) out.push({ to: r1 * 8 + c1, cap: -1 }); else if (!own(t, p.toLowerCase()) && r2 >= 0 && r2 < 8 && c2 >= 0 && c2 < 8 && !b[r2 * 8 + c2]) out.push({ to: r2 * 8 + c2, cap: r1 * 8 + c1 }); } return out; };
+  const legal = (st, who) => { const all = {}; let anyCap = false; const idx = st.chain >= 0 ? [st.chain] : st.b.map((p, i) => (own(p, who) ? i : -1)).filter((i) => i >= 0); idx.forEach((i) => { const m = movesFor(st.b, i); if (m.some((x) => x.cap >= 0)) anyCap = true; all[i] = m; }); Object.keys(all).forEach((i) => { all[i] = all[i].filter((m) => (anyCap || st.chain >= 0 ? m.cap >= 0 : true)); if (!all[i].length) delete all[i]; }); return all; };
+  const apply = (st, from, m) => { const b = st.b, p = b[from], who = p.toLowerCase(); b[m.to] = p; b[from] = ""; if (m.cap >= 0) b[m.cap] = ""; let promoted = false; const r = Math.floor(m.to / 8); if (!kingP(p) && ((who === "a" && r === 0) || (who === "b" && r === 7))) { b[m.to] = p.toUpperCase(); promoted = true; }
+    st.chain = -1; if (m.cap >= 0 && !promoted && movesFor(b, m.to).some((x) => x.cap >= 0)) st.chain = m.to; if (st.chain < 0) st.turn = who === "a" ? "b" : "a";
+    const nxt = st.turn; if (!Object.keys(legal(st, nxt)).length) st.winner = who; return st; };
+  LN.games.checkers = { offlineOk: false, cat: "classic", icon: "⚫", name: "Checkers", desc: "Classic draughts. Play on separate phones, anywhere", vs: false,
+    tut: [{ icon: "⚫", title: "How to move", text: "Tap a piece, then a glowing square. Jumps are compulsory and you can chain them. Reach the far side to become a king 👑." }, { icon: "📱", title: "Anywhere", text: "Move whenever you like. Her phone updates by itself within a few seconds." }],
+    async run(box, env) { const U = env.U, me = env.ctx.who; let S, sel = -1, paid = false;
+      const paint = () => { const st = S.st, L = st.winner ? {} : st.turn === me ? legal(st, me) : {}, flip = me === "b", dest = sel >= 0 && L[sel] ? L[sel] : [];
+        const cells = []; for (let rr = 0; rr < 8; rr++) for (let cc = 0; cc < 8; cc++) { const r = flip ? 7 - rr : rr, c = flip ? 7 - cc : cc, i = r * 8 + c, p = st.b[i], d = dest.find((m) => m.to === i); cells.push(`<button class="ck ${(r + c) % 2 ? "dk" : "lt"} ${d ? "dst" : ""} ${i === sel ? "sel" : ""} ${L[i] ? "can" : ""}" data-i="${i}">${p ? `<span class="pc ${p.toLowerCase()}">${kingP(p) ? "👑" : ""}</span>` : ""}</button>`); }
+        const nm = (w) => U.esc(env.ctx.name(w)); const cnt = (w) => st.b.filter((p) => own(p, w)).length;
+        box.innerHTML = `<div class="card center"><p><b>${st.winner ? (st.winner === me ? "You won! 🏆" : nm(st.winner) + " won 🏆") : st.turn === me ? (st.chain >= 0 ? "Keep jumping!" : "Your move") : "Waiting for " + nm(st.turn) + "…"}</b></p><div class="ckb">${cells.join("")}</div><p class="muted">${nm(me)} ⚫ ${cnt(me)} · ${nm(env.ctx.other)} ⚪ ${cnt(env.ctx.other)}</p>${st.winner ? `<button class="btn" id="cn">New game</button>` : ""}</div>`;
+        if (st.winner) { if (st.winner === me && !paid) { paid = true; LN.fx.confetti(30); LN.kit.fx.win(); LN.xp.award("checkers", 10, { cap: 3, label: "Checkers" }); } U.$("#cn", box).onclick = () => { sel = -1; paid = false; S.reset(); }; }
+        U.$$(".ck", box).forEach((b) => (b.onclick = async () => { const i = +b.dataset.i; if (st.winner || st.turn !== me) return; const mv = dest.find((m) => m.to === i); if (mv) { apply(st, sel, mv); sel = -1; LN.kit.fx.pop(); paint(); await S.save(); return; } sel = L[i] ? i : -1; paint(); })); };
+      S = await LN.kit.sync(box, "checkers:game", fresh, paint); paint(); } };
+})();

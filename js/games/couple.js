@@ -1,0 +1,28 @@
+/* 💞 Couple games: Would You Rather (answer in secret, then compare) and Couple Trivia. Questions are at the top: add your own! */
+(function () {
+  const LN = (window.LN = window.LN || {}); LN.games = LN.games || {};
+  const WYR = [["Cook together every night", "Order in and cuddle every night"], ["Travel the world for a year", "Build a dream home together"], ["Always know what they're thinking", "Always know what they'll say next"], ["A surprise party", "A quiet candlelit dinner"], ["Live by the sea", "Live in the mountains"], ["Relive our first date", "Fast-forward to our 50th anniversary"], ["Never argue again", "Never be bored again"], ["Slow dance in the rain", "Stargaze on a rooftop"], ["Get a puppy", "Get a kitten"], ["Have breakfast in bed every Sunday", "Have a date night every Friday"], ["Only text for a year", "Only voice notes for a year"], ["Be famous together", "Be anonymous but rich"], ["Matching pyjamas", "Matching tattoos"], ["A tiny house by the beach", "A castle in the countryside"], ["Send love letters", "Send voice notes"]];
+  const TRIVIA = [["What is the capital of France?", ["Paris", "Rome", "Madrid", "Lisbon"], 0], ["Which flower is the classic symbol of love?", ["Rose", "Daisy", "Tulip", "Lily"], 0], ["Which planet is known as the Red Planet?", ["Mars", "Venus", "Jupiter", "Mercury"], 0], ["Who painted the Mona Lisa?", ["Da Vinci", "Van Gogh", "Picasso", "Monet"], 0], ["How many hearts does an octopus have?", ["3", "1", "2", "8"], 0], ["What is the largest ocean?", ["Pacific", "Atlantic", "Indian", "Arctic"], 0], ["Which movie features the song 'My Heart Will Go On'?", ["Titanic", "Frozen", "Up", "Grease"], 0], ["Which country is famous for tulips?", ["Netherlands", "Spain", "Peru", "Egypt"], 0], ["What gas do plants absorb?", ["Carbon dioxide", "Oxygen", "Helium", "Neon"], 0], ["What's 7 × 8?", ["56", "54", "49", "64"], 0], ["Which is the longest river in Africa?", ["Nile", "Congo", "Niger", "Zambezi"], 0], ["What do bees make?", ["Honey", "Silk", "Wax only", "Sugar"], 0]];
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  LN.games.wyr = { offlineOk: false, cat: "couple", icon: "🤔", name: "Would You Rather", desc: "Pick in secret, then compare answers", vs: false,
+    tut: [{ icon: "🤔", title: "Pick in secret", text: "Choose A or B for 5 questions. When you both finish, see how many you matched!" }],
+    async run(box, env) {
+      const U = env.U, day = U.dateKey(), r = U.rng(U.hash("wyr" + day)), qs = U.shuffle(r, WYR.slice()).slice(0, 5), me = env.ctx.who, other = env.ctx.other; let mine = await env.db.kvGet(`wyr:${day}:${me}`);
+      const show = async () => { const theirs = await env.db.kvGet(`wyr:${day}:${other}`).catch(() => null);
+        if (!mine) return ask(0, []);
+        const match = theirs ? mine.filter((v, i) => v === theirs[i]).length : null;
+        box.innerHTML = `<div class="card center"><h3>${theirs ? `You matched ${match}/5 💞` : "Waiting for " + U.esc(env.ctx.name(other)) + "…"}</h3>${qs.map((q, i) => `<p class="wyrrow"><b>${U.esc(q[mine[i]])}</b>${theirs ? `<br><small class="muted">${U.esc(env.ctx.name(other))}: ${U.esc(q[theirs[i]])} ${theirs[i] === mine[i] ? "✅" : ""}</small>` : ""}</p>`).join("")}${theirs ? "" : `<button class="btn ghost" id="wr">Check again</button>`}</div>`;
+        const b = U.$("#wr", box); if (b) b.onclick = show; if (theirs) { LN.xp.award("wyr", 8, { key: "wyr:" + day, label: "Would You Rather" }); if (match === 5) LN.fx.confetti(30); } };
+      const ask = (i, a) => { if (i >= qs.length) { mine = a; env.db.kvSet(`wyr:${day}:${me}`, a).then(show); return; } box.innerHTML = `<div class="card center"><p class="muted">Question ${i + 1} of 5</p><h3>Would you rather…</h3><button class="btn big wyro" data-c="0">${U.esc(qs[i][0])}</button><p class="muted">or</p><button class="btn big ghost wyro" data-c="1">${U.esc(qs[i][1])}</button></div>`; U.$$(".wyro", box).forEach((b) => (b.onclick = () => { LN.kit.fx.pop(); ask(i + 1, a.concat(+b.dataset.c)); })); };
+      show();
+    } };
+  LN.games.trivia = { offlineOk: true, cat: "couple", icon: "🧠", name: "Couple Trivia", desc: "Quick general-knowledge round", vs: false,
+    tut: [{ icon: "🧠", title: "6 questions", text: "Answer as many as you can. Beat your best score!" }],
+    async run(box, env) {
+      const U = env.U, qs = shuffle(TRIVIA).slice(0, 6); let i = 0, s = 0;
+      const next = async () => { if (i >= qs.length) { const best = (await env.db.kvGet("trivia:best:" + env.ctx.who).catch(() => 0)) || 0; if (s > best) await env.db.kvSet("trivia:best:" + env.ctx.who, s); LN.xp.award("trivia", s * 2, { cap: 4, label: "Trivia" }); if (s >= 5) LN.fx.confetti(24); box.innerHTML = `<div class="card center"><div class="bignum">${s}/6</div><p class="muted">${s > best ? "New best! 🏆" : "Your best: " + best}</p><button class="btn" id="tr">Again</button></div>`; U.$("#tr", box).onclick = () => { i = 0; s = 0; qs.splice(0, qs.length, ...shuffle(TRIVIA).slice(0, 6)); next(); }; return; }
+        const [q, o, c] = qs[i], opts = shuffle(o.map((t, k) => [t, k === c])); box.innerHTML = `<div class="card center"><p class="muted">${i + 1}/6 · score ${s}</p><h3>${U.esc(q)}</h3>${opts.map(([t, ok], k) => `<button class="btn ghost trio" data-ok="${ok ? 1 : 0}">${U.esc(t)}</button>`).join("")}</div>`;
+        U.$$(".trio", box).forEach((b) => (b.onclick = () => { const ok = b.dataset.ok === "1"; if (ok) { s++; LN.kit.fx.win(); } else LN.kit.fx.lose(); b.classList.add(ok ? "good" : "bad"); setTimeout(() => { i++; next(); }, 700); })); };
+      next();
+    } };
+})();

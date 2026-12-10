@@ -13,12 +13,20 @@ LN.views.play = {
       V.game = null;
       LN.presence.setGame("");
       const off = !!LN.offlineOnly;
-      const items = (off ? [["match", "🃏", "Memory Match", "Find the pairs. Beat your best!"]] : [["match", "🃏", "Memory Match", "Find the pairs. Beat each other's best!"], ["tot", "⚖️", "This or That", "5 quick picks a day. How alike are you?"], ["fin", "✏️", "Finish the Sentence", "A new sentence each day. Compare answers."]])
-        .concat(REG.filter((k) => LN.games[k] && (!off || LN.games[k].offlineOk)).map((k) => [k, LN.games[k].icon, LN.games[k].name, LN.games[k].desc]));
-      root.innerHTML = `<h2 class="page-title script">Play</h2>
-        <p class="muted">Little games just for the two of you 🎮</p>
-        ${off ? "" : '<p class="pchip" id="mchip"></p><div id="league"></div>'}
-        <div class="gamegrid">${items.map(([k, e, n, d]) => `<button class="gamecard" data-g="${k}"><span class="ge">${e}</span><b>${U.esc(n)}</b><small>${U.esc(d)}</small></button>`).join("")}</div>`;
+      const CATS = { classic: "Classic games", couple: "Just for us", action: "Quick & wild", coop: "Together, same team", brain: "Brain teasers" };
+      const DEFCAT = { chess: "classic", ludo: "classic", ttt: "classic", c4: "classic", reversi: "classic", dots: "classic", dice: "classic", rps: "classic", pong: "action", know: "couple", tod: "couple", deep: "couple" };
+      const base = off ? [["match", "🃏", "Memory Match", "Find the pairs. Beat your best!", "brain"]] : [["match", "🃏", "Memory Match", "Find the pairs. Beat each other's best!", "brain"], ["tot", "⚖️", "This or That", "5 quick picks a day. How alike are you?", "couple"], ["fin", "✏️", "Finish the Sentence", "A new sentence each day. Compare answers.", "couple"]];
+      const keys = Object.keys(LN.games).filter((k) => k !== "scores" && (!off || LN.games[k].offlineOk));
+      const ordered = REG.filter((k) => keys.includes(k)).concat(keys.filter((k) => !REG.includes(k)));
+      const items = base.concat(ordered.map((k) => [k, LN.games[k].icon, LN.games[k].name, LN.games[k].desc, LN.games[k].cat || DEFCAT[k] || "classic"]));
+      const groups = Object.keys(CATS).map((c) => ({ c, name: CATS[c], list: items.filter((i) => i[4] === c) })).filter((g) => g.list.length);
+      root.innerHTML = `<section class="areahead plum"><span class="ae">🎮</span><h2 class="page-title script">Game Arcade</h2><p class="muted">Games, quizzes and challenges for the two of you</p></section>
+        ${off ? "" : '<p class="pchip" id="mchip"></p><div id="arcxp"></div><div id="league"></div>'}
+        ${items.length > 12 ? '<input class="tsearch" id="gsearch" type="search" placeholder="Search games…" aria-label="Search games">' : ""}
+        <div id="ggroups">${groups.map((g) => `<div class="tgroup"><h3 class="tgtitle">${U.esc(g.name)}</h3><div class="gamegrid">${g.list.map(([k, e, n, d]) => `<button class="gamecard" data-g="${k}" data-s="${U.esc((n + " " + d).toLowerCase())}"><span class="ge">${e}</span><b>${U.esc(n)}</b><small>${U.esc(d)}</small></button>`).join("")}</div></div>`).join("")}</div>`;
+      const gs = U.$("#gsearch", root);
+      if (gs) gs.oninput = () => { const q = gs.value.trim().toLowerCase(); U.$$(".gamecard", root).forEach((c) => (c.hidden = !!q && !(LN.search ? LN.search.match(q, c.dataset.s) : c.dataset.s.includes(q)))); U.$$(".tgroup", root).forEach((g) => (g.hidden = !U.$$(".gamecard:not([hidden])", g).length)); };
+      const ax = U.$("#arcxp", root); if (ax) (LN.tools.headers.play || []).forEach((f) => { try { f(ax, LN.tools.env()); } catch (e) {} });
       U.$$(".gamecard", root).forEach((b) => (b.onclick = () => { V.game = b.dataset.g; start(); }));
       const lg = U.$("#league", root);
       if (lg) LN.league.strip().then((h) => { if (document.body.contains(lg)) { lg.innerHTML = h; const bt = U.$(".league", lg); if (bt) bt.onclick = () => { V.game = "scores"; start(); }; } }).catch(() => {});
@@ -83,12 +91,14 @@ LN.views.play = {
     }
 
     /* ---------------- This or That ---------------- */
+    const nextBtn = (box, k, redo) => { const d = document.createElement("div"); d.className = "center"; d.innerHTML = `<button class="btn" id="nr">🔄 Play a new round</button>`; box.appendChild(d); d.firstChild.onclick = async () => { const r = (await db.kvGet("round:" + k + ":" + today).catch(() => 0)) || 0; await db.kvSet("round:" + k + ":" + today, r + 1); redo(); }; };
+    const getR = async (k) => (await db.kvGet("round:" + k + ":" + today).catch(() => 0)) || 0;
     async function tot() {
-      const box = shell("This or That");
+      const box = shell("This or That"); const R = await getR("tot"), tk = today + (R ? ":" + R : "");
       let rows = [];
-      try { rows = (await db.list("answers")).filter((r) => r.kind === "game" && r.qid === "tot:" + today); } catch (e) { U.toast("Couldn't load"); }
+      try { rows = (await db.list("answers")).filter((r) => r.kind === "game" && r.qid === "tot:" + tk); } catch (e) { U.toast("Couldn't load"); }
       const bank = LN.content.thisOrThat;
-      const order = U.shuffle(U.rng(U.hash("tot" + today)), bank.map((_, i) => i)).slice(0, 5);
+      const order = U.shuffle(U.rng(U.hash("tot" + tk)), bank.map((_, i) => i)).slice(0, 5);
       const mine = rows.find((r) => r.author === ctx.who), theirs = rows.find((r) => r.author !== ctx.who);
 
       const results = () => {
@@ -101,8 +111,8 @@ LN.views.play = {
         }).join("");
         box.innerHTML = `<div class="card"><div class="totrow head"><b>${U.esc(ctx.name(ctx.who))}</b><span></span><b>${U.esc(ctx.name(ctx.other))}</b></div>${lines}
           ${b ? `<p class="big-text center">You matched on <b>${same} of 5</b> ${same >= 4 ? "🥰 soulmates!" : same >= 2 ? "💗 so cute" : "😂 opposites attract!"}</p>` : `<p class="muted center">Waiting for ${U.esc(ctx.name(ctx.other))} to play today 🌷</p>`}</div>
-          <p class="muted center">A new set arrives tomorrow.</p>`;
-        if (b) A.burst(innerWidth / 2, 200, ["💞", "✨"], 8);
+          `;
+        if (b) { A.burst(innerWidth / 2, 200, ["💞", "✨"], 8); nextBtn(box, "tot", tot); }
       };
       if (mine) return results();
 
@@ -115,7 +125,7 @@ LN.views.play = {
           picks.push(+b.dataset.c);
           if (i < 4) return ask(i + 1);
           try {
-            mine_ = await db.add("answers", { kind: "game", qid: "tot:" + today, qtext: "This or That", author: ctx.who, text: JSON.stringify(picks), day: today });
+            mine_ = await db.add("answers", { kind: "game", qid: "tot:" + tk, qtext: "This or That", author: ctx.who, text: JSON.stringify(picks), day: today });
             rows.push(mine_); rows.sort(() => 0);
             tot();
           } catch (e) { U.toast("Couldn't save. Try again."); }
@@ -127,10 +137,10 @@ LN.views.play = {
 
     /* ---------------- Finish the Sentence ---------------- */
     async function fin() {
-      const box = shell("Finish the Sentence");
+      const box = shell("Finish the Sentence"); const R = await getR("fin"), fk = today + (R ? ":" + R : "");
       let rows = [];
-      try { rows = (await db.list("answers")).filter((r) => r.kind === "game" && r.qid === "fin:" + today); } catch (e) {}
-      const prompt = G.cycle(today, LN.content.sentences, "fin");
+      try { rows = (await db.list("answers")).filter((r) => r.kind === "game" && r.qid === "fin:" + fk); } catch (e) {}
+      const prompt = G.cycle(today, LN.content.sentences, "fin" + R);
       const mine = rows.find((r) => r.author === ctx.who), theirs = rows.find((r) => r.author !== ctx.who);
       box.innerHTML = `<div class="card"><p class="qtext">${U.esc(prompt)}</p><div class="answers">
         <div class="ans mine by-${ctx.who}"><p class="eyebrow">${U.esc(ctx.name(ctx.who))}</p>${mine ? `<p class="pre">${U.esc(mine.text)}</p>` : `<textarea rows="3" maxlength="500" placeholder="…"></textarea><button class="btn small" id="fsave">Share 💗</button>`}</div>
@@ -139,7 +149,7 @@ LN.views.play = {
       if (s) s.onclick = async () => {
         const text = U.$("textarea", box).value.trim();
         if (!text) return U.toast("Write something first 🌷");
-        try { await db.add("answers", { kind: "game", qid: "fin:" + today, qtext: prompt, author: ctx.who, text, day: today }); fin(); } catch (e) { U.toast("Couldn't save. Try again."); }
+        try { await db.add("answers", { kind: "game", qid: "fin:" + fk, qtext: prompt, author: ctx.who, text, day: today }); fin(); } catch (e) { U.toast("Couldn't save. Try again."); }
       };
     }
 

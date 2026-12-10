@@ -5,17 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Our Little Garden</title>
   <meta name="theme-color" content="#ffe3ee">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
   <!-- keep search engines and link previews away from your private little world -->
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="referrer" content="no-referrer">
   <!-- Security: only allow scripts/connections from places we trust -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; connect-src 'self' blob: https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com; media-src 'self' blob: https://*.supabase.co; connect-src 'self' blob: https://api.dictionaryapi.dev https://www.youtube.com https://open.spotify.com https://*.supabase.co wss://*.supabase.co https://nominatim.openstreetmap.org; frame-src https://www.youtube-nocookie.com https://open.spotify.com https://assets.pinterest.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Playfair+Display:wght@500;600&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Playfair+Display:wght@500;600&family=Quicksand:wght@400;500;600;700&family=Caveat:wght@500;700&family=Great+Vibes&family=Pacifico&family=Shadows+Into+Light&family=Indie+Flower&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/ui.css">
+  <link rel="stylesheet" href="css/leaflet.css">
+  <link rel="stylesheet" href="css/areas.css">
+  <link rel="stylesheet" href="css/t-love.css">
+  <link rel="stylesheet" href="css/t-memory.css">
+  <link rel="stylesheet" href="css/t-adventures.css">
+  <link rel="stylesheet" href="css/t-world.css">
+  <link rel="stylesheet" href="css/t-living.css">
+  <link rel="stylesheet" href="css/t-dream.css">
+  <link rel="stylesheet" href="css/t-fresh.css">
+  <link rel="stylesheet" href="css/t-daily.css">
+  <link rel="stylesheet" href="css/t-personal.css">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/t-live.css">
+  <link rel="stylesheet" href="css/t-events.css">
+  <link rel="stylesheet" href="css/t-future.css">
+  <link rel="stylesheet" href="css/t-story.css">
+  <link rel="stylesheet" href="css/g-classic.css">
+  <link rel="stylesheet" href="css/g-couple.css">
+  <link rel="stylesheet" href="css/g-action.css">
 </head>
 <body>
   <div id="app"></div>
@@ -40,7 +63,21 @@
   <script src="js/core/generator.js"></script>
   <script src="js/core/presence.js"></script>
   <script src="js/core/chat.js"></script>
+  <script src="js/core/store.js"></script>
+  <script src="js/core/prefs.js"></script>
+  <script src="js/core/xp.js"></script>
+  <script src="js/core/notify.js"></script>
+  <script src="js/core/tools.js"></script>
+  <script src="js/vendor/leaflet.js"></script>
+  <script src="js/core/map.js"></script>
   <script src="js/core/gestures-ui.js"></script>
+  <script src="js/content/love-content.js"></script>
+  <script src="js/content/adventures-content.js"></script>
+  <script src="js/content/couple-content.js"></script>
+  <script src="js/content/story-content.js"></script>
+  <script src="js/content/world-content.js"></script>
+  <script src="js/content/future-content.js"></script>
+  <script src="js/content/daily-content.js"></script>
   <script src="js/views/lock.js"></script>
   <script src="js/views/today.js"></script>
   <script src="js/views/letters.js"></script>
@@ -62,10 +99,36 @@
   <script src="js/games/know.js"></script>
   <script src="js/games/tod.js"></script>
   <script src="js/games/scores.js"></script>
+  <script src="js/games/classic.js"></script>
+  <script src="js/games/couple.js"></script>
+  <script src="js/games/action.js"></script>
+  <script src="js/games/puzzle.js"></script>
+  <script src="js/games/checkers.js"></script>
   <script src="js/views/play.js"></script>
   <script src="js/views/calendar.js"></script>
   <script src="js/views/memories.js"></script>
   <script src="js/views/settings.js"></script>
+  <script src="js/tools/legacy.js"></script>
+  <script src="js/tools/love.js"></script>
+  <script src="js/tools/memory.js"></script>
+  <script src="js/tools/adventures.js"></script>
+  <script src="js/tools/world.js"></script>
+  <script src="js/tools/places.js"></script>
+  <script src="js/tools/watch.js"></script>
+  <script src="js/tools/style.js"></script>
+  <script src="js/tools/playlist.js"></script>
+  <script src="js/tools/search.js"></script>
+  <script src="js/tools/living.js"></script>
+  <script src="js/tools/sky.js"></script>
+  <script src="js/tools/anime.js"></script>
+  <script src="js/tools/dream.js"></script>
+  <script src="js/tools/fresh.js"></script>
+  <script src="js/tools/daily.js"></script>
+  <script src="js/tools/personal.js"></script>
+  <script src="js/tools/live.js"></script>
+  <script src="js/tools/events.js"></script>
+  <script src="js/tools/future.js"></script>
+  <script src="js/tools/story.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

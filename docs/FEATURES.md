@@ -1,0 +1,45 @@
+# Our Little Universe: what is built (honest status)
+
+✅ built and tested · 🟡 simplified version · ❌ not built (needs paid services or a native app, or was cut for time)
+
+| Section | Status | Notes |
+|---|---|---|
+| Time Capsules / Future (#1-10) | ✅ | Capsules are locked **server-side** (the text is hidden by the database until the unlock date). Countdowns, predictions, promises, dreams, 5-year and anniversary/birthday capsules. |
+| Love Corner (#11-25) | ✅ | Jar, compliments, reasons, appreciation, notes, apology, bottle, hugs, open-when, handwritten, video, generator, codes, AMA. |
+| Memory Lane (#26-40) | ✅ | Gallery with reactions and comments, timeline, on-this-day, before/after, quiz, puzzle, rewind, map, museum, soundtrack. |
+| Adventures (#41-55) | ✅ | Roulette, budget, in/out, challenges, bucket list, food, movies, wishlist, trips, map, coupons. |
+| Game Arcade (#56-88) | 🟡 | 25 games (incl. 4 online race games: Match Race, word search, sudoku, maze; plus hangman, would-you-rather, trivia, memory, reaction, mystery box). Built online: Checkers, Word Duel (Scrabble-style), Who Is More Likely To. Not built: battleship, mini golf, drawing games. |
+| Gamification (#89-100) | ✅ | XP, levels, coins, badges, reward shop. 🟡 weekly missions and leaderboard are lighter. |
+| Daily Connection (#101-115) | ✅ | Mood, status, gratitude, diary, feelings, kindness, weekly question. |
+| Personalization (#116-130) | ✅ | Themes, dark mode, ambience, music, nicknames, seasons. |
+| Real-time (#131-145) | 🟡 | Chat, typing, presence, read receipts work. Watch/music sync built as a shared countdown start (browsers cannot pause both phones). Shared whiteboard not built. |
+| Special Events (#146-155) | 🟡 | Anniversary page, gift box, year wrapped. Birthday room and awards added; grand surprise not built yet. |
+| Dream World / Extras (#156-165) | 🟡 | Avatars, garden, pet, room, starry sky, dream map. A short love-story adventure added; detective and escape room not built. |
+
+Things that cannot be done on a free static site: real push notifications when the site is closed, video calls, and anything needing a paid backend.
+
+## Next time (where we stopped)
+- Dark "galaxy" look: toggle added, some home cards still look washed out in dark mode. Needs a pass.
+- Still to build: battleship, mini golf, whiteboard, grand surprise, escape room, detective story, weekly missions, leaderboard.
+
+## Phone design (iPhone + Samsung)
+Under 700px wide the site is an app-style layout: bottom tab bar (Home, Love, Play, Chat, More), More opens a bottom sheet with every area, iPhone notch/home-bar safe areas, 16px inputs (stops iPhone zoom on typing), 48px buttons. On iPhone: Safari > Share > Add to Home Screen gives a full-screen app. On Samsung: Chrome > menu > Install app.
+
+## Our Places map
+Adventures and Our World both have 'Our Places Map': Nairobi or world view, search or tap to pin, status been/want/planned with date, per-place chat thread, 'Surprise me' picker. Dream Destination pins show up here too.
+
+## Our Characters (anime style)
+Our World > Our Characters: anime-style Jason and Linet (layered SVG): 8 hairstyles, 4 tops, 3 bottoms, 7 extras, 4 expressions, any colour for hair/eyes/clothes/skin, blinking, waving, floating petals. The same look shows as the face on the home pages. (The earlier low-poly 3D version was removed.)
+
+## Outfit Matcher + Our Playlist
+- Love Corner / Adventures > Outfit Matcher: save looks by photo or Pinterest link (pins embed if the link is a pinterest.com/pin/ link), Pinterest search shortcuts, colour palette pulled from each photo, "match our colours" helper, reactions, comment threads with notifications, plan a day, mark as worn.
+- Love Corner / Adventures > Our Playlist: add YouTube or Spotify songs or whole playlists, they play inside the site, with next / previous / shuffle.
+- The 2D and 3D character pages were removed.
+
+## Search, sky, full screen, watch tile (latest)
+- Search everything: bar on Home, 🔍 in the header, "/" or Ctrl/Cmd+K. Typo-tolerant and synonym-aware; finds pages, tools, games, settings and your own places, outfits, songs, letters, events, photo captions. The smaller search bars (Arcade and every area page) use the same matcher.
+- Our Starry Sky: canvas night sky (stars grow with milestones, shooting stars, aurora, nebula, real moon phase, heart constellation, tap to wish) plus a Day sky (sun, clouds, birds, rainbow, butterflies). Full-screen button.
+- Full screen also on every map (Our Places Map and the others).
+- Watch & Listen: Together (synced start), Watch alone, or Pop out as a mini tile that stays while you browse.
+- Photos: grids and the photo viewer now fit phone and laptop screens.
+- Speed: no blur on phones, animations pause in background tabs, lazy images.

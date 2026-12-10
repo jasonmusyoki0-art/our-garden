@@ -216,3 +216,5 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 @keyframes ambBig { 0% { opacity: 0; transform: rotate(var(--r)) scale(.92) translateY(20px); filter: blur(10px); } 25%, 70% { opacity: .1; transform: rotate(var(--r)) scale(1) translateY(0); filter: blur(0); } 100% { opacity: 0; transform: rotate(var(--r)) scale(1.06) translateY(-24px); filter: blur(8px); } }
 @keyframes ambSmall { 0% { opacity: 0; transform: rotate(var(--r)) scale(.4); } 18% { opacity: .5; transform: rotate(var(--r)) scale(1.08); } 30%, 72% { opacity: .38; transform: rotate(var(--r)) scale(1); } 100% { opacity: 0; transform: rotate(var(--r)) scale(.9) translateY(-14px); } }
 @media (prefers-reduced-motion: reduce) { .amb.big { animation: none; opacity: .08; } .amb.small { animation: none; opacity: .3; } }
+.bv-quote { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); width: min(88vw, 520px); text-align: center; font-family: var(--script); font-size: 1.5rem; color: var(--accent); margin: 0; opacity: 0; animation: bvq .5s .15s ease forwards; text-shadow: 0 1px 12px #fff; }
+@keyframes bvq { to { opacity: 1; } }

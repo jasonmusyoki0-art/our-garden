@@ -183,3 +183,13 @@ Notes: "online" means the app is open and visible on her phone. If her phone sle
 - **Local mode data**: lives in that one browser only; it's wiped if you clear site data.
 
 Made with love. Go make her smile. 💗
+
+
+## Our Little Universe update (v8)
+
+1. In Supabase, open **SQL Editor** and run `supabase/add-universe.sql` once. First check that the email inside it matches your login email.
+2. Keep your own `js/config.js` (do not overwrite it with the one in this zip).
+3. Push: `git add .` then `git commit -m "universe"` then `git push`.
+4. Hard refresh the site (Ctrl+Shift+R, or close and reopen the app on your phone).
+
+See `docs/FEATURES.md` for the honest list of what is built.

@@ -34,7 +34,7 @@
       { icon: "🔍", title: "The reveal", text: "When you've both played, you'll see how many you guessed right about each other. Come back tomorrow for new questions!" }
     ],
     async run(box, env) {
-      const { U, db, ctx, A } = env, today = U.dateKey(), qid = "know:" + today;
+      const { U, db, ctx, A } = env, day = U.dateKey(), R = (await db.kvGet("round:know:" + day).catch(() => 0)) || 0, today = day + (R ? ":" + R : ""), qid = "know:" + today;
       let rows = [];
       try { rows = (await db.list("answers")).filter((r) => r.kind === "game" && r.qid === qid); } catch (e) { U.toast("Couldn't load"); }
       const order = U.shuffle(U.rng(U.hash("know" + today)), BANK.map((_, i) => i)).slice(0, 5);
@@ -53,8 +53,8 @@
             ${b ? `<p><b>${U.esc(other)}</b> said <span class="chip yes">${U.esc(opts[b.me[i]])}</span> · you guessed <span class="chip ${ok1 ? "yes" : ""}">${U.esc(opts[a.guess[i]])}</span> ${ok1 ? "✅" : "❌"}</p>` : `<p class="muted">Waiting for ${U.esc(other)}…</p>`}</div>`;
         }).join("");
         const verdict = !b ? `Waiting for ${U.esc(other)} to play today 🌷` : myHits === herHits ? `A tie! You both got ${myHits}/5 💞` : myHits > herHits ? `You know ${U.esc(other)} best: ${myHits}/5 vs ${herHits}/5 🏆` : `${U.esc(other)} knows you best: ${herHits}/5 vs ${myHits}/5 🏆`;
-        box.innerHTML = `<p class="big-text center">${verdict}</p>${lines}<p class="muted center">A new set arrives tomorrow.</p>`;
-        if (b) A.burst(innerWidth / 2, 200, ["💞", "✨"], 8);
+        box.innerHTML = `<p class="big-text center">${verdict}</p>${lines}${b ? `<div class="center"><button class="btn" id="nr">🔄 Play a new round</button></div>` : ""}`;
+        if (b) { A.burst(innerWidth / 2, 200, ["💞", "✨"], 8); U.$("#nr", box).onclick = async () => { await db.kvSet("round:know:" + day, R + 1); LN.games.know.run(box, env); }; }
       };
       if (mine) return results();
 
@@ -68,7 +68,7 @@
           (phase === "me" ? me : guess).push(+b.dataset.k);
           if (phase === "me") return ask(i, "guess");
           if (i < 4) return ask(i + 1, "me");
-          try { await db.add("answers", { kind: "game", qid, qtext: "How well do you know me?", author: ctx.who, text: JSON.stringify({ me, guess }), day: today }); LN.games.know.run(box, env); }
+          try { await db.add("answers", { kind: "game", qid, qtext: "How well do you know me?", author: ctx.who, text: JSON.stringify({ me, guess }), day }); LN.games.know.run(box, env); }
           catch (e) { U.toast("Couldn't save. Try again."); }
         }));
       };

@@ -67,13 +67,16 @@
   U.confirm = ui.confirm; // everywhere that asks "are you sure?" now uses the pretty version (and is async)
 
   /* ---------- flower page-transition ---------- */
+  /* a little romantic line while pages change. Add your own in LN.content.quotes (see js/content/daily-content.js) */
+  const QUOTES = ["Every little thing is better with you.", "Home is wherever you are.", "You are my favourite place to go when my mind searches for peace.", "In a field of flowers, I'd still pick you.", "Loving you is my favourite adventure.", "With you, every day blooms.", "You make my heart bloom.", "My favourite notification is you."];
+  const quote = () => { const q = (LN.content && LN.content.quotes && LN.content.quotes.length ? LN.content.quotes : QUOTES); return q[Math.floor(Math.random() * q.length)]; };
   let veil = null;
   const mkVeil = () => {
     const v = document.createElement("div");
     v.className = "bloomveil";
     const seed = Math.floor(Math.random() * 9999);
     const petals = Array.from({ length: 12 }, (_, i) => `<i style="--a:${i * 30}deg;--d:${(i % 3) * 25}ms">${flower(seed + i * 3, 46, { petals: 6, layers: 2 })}</i>`).join("");
-    v.innerHTML = `<div class="bv-wash"></div><div class="bv-ring">${petals}</div><div class="bv-main">${flower(seed, 210, { petals: 10, layers: 4 })}</div>`;
+    v.innerHTML = `<div class="bv-wash"></div><div class="bv-ring">${petals}</div><div class="bv-main">${flower(seed, 210, { petals: 10, layers: 4 })}</div><p class="bv-quote">${U.esc(quote())}</p>`;
     return v;
   };
   ui.transition = async (swap) => {
@@ -105,7 +108,7 @@
         <div class="in-name a">${letters(a, tA)}<em class="pen" style="--t:${tA}s;--w:${a.length * 0.12 + 0.3}s"></em>${swirl("var(--him)", tA + a.length * 0.12 + 0.2)}</div>
         <div class="in-amp" style="--t:${tB - 0.9}s"><span>💜</span><b>&amp;</b><span>🌸</span></div>
         <div class="in-name b">${letters(b, tB)}<em class="pen" style="--t:${tB}s;--w:${b.length * 0.12 + 0.3}s"></em>${swirl("var(--her)", tB + b.length * 0.12 + 0.2)}</div>
-        <p class="in-sub" style="--t:${end - 1.5}s">our little garden</p>
+        <p class="in-sub" style="--t:${end - 1.5}s">${U.esc((LN.personal && LN.personal.welcomeLine && LN.personal.welcomeLine()) || "our little garden")}</p>
       </div>
       <button class="in-skip" type="button">Skip ›</button>`;
     document.body.appendChild(el);

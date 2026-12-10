@@ -180,6 +180,14 @@
         author: me,
         detail: st && st.mode ? String(st.mode) : ""
       });
+      /* every finished game feeds our shared XP and the "what's new" feed */
+      if (LN.xp) {
+        const won = o !== "draw" && (cpu ? o === "a" : o === me);
+        const gname = (LN.games[key] && LN.games[key].name) || key;
+        LN.xp.award("game:" + key, won ? 15 : o === "draw" ? 8 : 6, { label: gname, cap: 12 });
+        if (won) LN.xp.badge("first-win", { icon: "🏆", name: "First win", desc: "You won your first game together!" });
+        if (!cpu && LN.feed) LN.feed.push("🎮", o === "draw" ? `drew a game of ${gname}` : `finished a game of ${gname}`, "#play");
+      }
     } catch (e) { console.error("result not saved", e); }
   };
   kit.namer = (cpu) => (w) => (cpu ? (w === "a" ? LN.ctx.name(LN.ctx.who) : "Computer 🤖") : LN.ctx.name(w));

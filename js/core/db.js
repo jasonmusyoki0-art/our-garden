@@ -21,10 +21,10 @@
   const idb = () =>
     _idb ||
     (_idb = new Promise((res, rej) => {
-      const q = indexedDB.open("ourgarden", 3);
+      const q = indexedDB.open("ourgarden", 4);
       q.onupgradeneeded = () => {
         const d = q.result;
-        ["kv", "answers", "letters", "albums", "media", "files", "events", "messages", "results"].forEach((s) => {
+        ["kv", "answers", "letters", "albums", "media", "files", "events", "messages", "results", "items"].forEach((s) => {
           if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: s === "kv" ? "key" : s === "files" ? "path" : "id" });
         });
       };
@@ -82,20 +82,30 @@
     },
 
     /* ----- rows ----- */
-    async list(table) {
+    async list(table, filter) {
       if (cloud) {
         // the server hands out at most 1000 rows per request, so ask page by page until we have everything
         const out = [];
         for (let from = 0; ; from += 1000) {
-          const { data, error } = await sb.from(table).select("*").order("created_at", { ascending: false }).order("id").range(from, from + 999);
+          let q = sb.from(table).select("*");
+          if (filter) for (const k of Object.keys(filter)) q = q.eq(k, filter[k]);
+          const { data, error } = await q.order("created_at", { ascending: false }).order("id").range(from, from + 999);
           if (error) throw error;
           out.push(...data);
           if (data.length < 1000) break;
         }
         return out;
       }
-      const all = await run(table, "readonly", (s) => s.getAll());
+      let all = await run(table, "readonly", (s) => s.getAll());
+      if (filter) all = all.filter((r) => Object.keys(filter).every((k) => r[k] === filter[k]));
       return all.sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    },
+    /* call a database function (used by time capsules, so the SERVER decides what is unlocked) */
+    async rpc(name, args) {
+      if (!cloud) throw new Error("rpc is cloud-only");
+      const { data, error } = await sb.rpc(name, args || {});
+      if (error) throw error;
+      return data;
     },
     /* the newest N rows, newest first (small and quick, used by chat) */
     async recent(table, n = 100) {
@@ -165,7 +175,7 @@
     async fingerprint() {
       if (!cloud) return "";
       const parts = [];
-      for (const t of ["answers", "letters", "media", "albums", "events"]) {
+      for (const t of ["answers", "letters", "media", "albums", "events", "items"]) {
         const { count, error } = await sb.from(t).select("id", { count: "exact", head: true });
         parts.push(error ? "x" : count);
       }

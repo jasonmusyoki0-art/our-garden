@@ -9,8 +9,8 @@
   LN.setWho = (w) => { ctx.who = w; localStorage.setItem("ln_who", w); };
 
   const NAV = [
-    ["today", "🌸", "Today"], ["chat", "💬", "Chat"], ["letters", "💌", "Letters"], ["memories", "📸", "Memories"], ["play", "🎮", "Play"],
-    ["calendar", "📅", "Calendar"], ["questions", "💭", "Questions"], ["voice", "🎙️", "Voice"], ["settings", "🤍", "Us"]
+    ["today", "🌸", "Home"], ["love", "💌", "Love Corner"], ["memory", "📸", "Memory Lane"], ["play", "🎮", "Game Arcade"], ["world", "🌍", "Our World"],
+    ["adventures", "🧭", "Adventures"], ["future", "⏳", "Our Future"], ["chat", "💬", "Chat"], ["settings", "🤍", "Us"]
   ];
 
   LN.lockNow = async () => { await LN.db.logout(); location.reload(); };
@@ -37,7 +37,9 @@
         <nav class="menupanel" aria-label="Pages">${NAV.map(([k, e, n], i) => `<a href="#${k}" data-k="${k}" class="mi" style="--i:${i}"><span class="mie">${e}</span><span class="mil">${n}</span>${k === "chat" ? '<span class="nbadge" id="chatbadge" hidden></span>' : ""}</a>`).join("")}</nav>
       </div>
       <main id="view" tabindex="-1"></main>
-      <footer class="foot">made with love 🤍</footer>`;
+      <footer class="foot">made with love 🤍</footer>
+      <nav class="tabbar" aria-label="Quick tabs">${[["today", "🌸", "Home"], ["love", "💌", "Love"], ["play", "🎮", "Play"], ["chat", "💬", "Chat"]].map(([k, e, n]) => `<a href="#${k}" data-tk="${k}"><span class="tic">${e}</span><span class="tlab">${n}</span>${k === "chat" ? '<span class="nbadge" id="tabbadge" hidden></span>' : ""}</a>`).join("")}<button id="tabmore" aria-label="More pages"><span class="tic">✨</span><span class="tlab">More</span></button></nav>`;
+    U.$("#tabmore").onclick = () => U.$("#menubtn").click();
     U.$("#lockbtn").onclick = async () => { if (await LN.ui.confirm("Lock the garden?", { ok: "Lock it 🔒", cancel: "Stay" })) LN.lockNow(); };
     /* online / last seen, on every page */
     const ps = U.$("#pstat");
@@ -55,6 +57,7 @@
       const b = U.$("#chatbadge"), mb = U.$("#menubadge"), t = c.unread > 9 ? "9+" : c.unread;
       if (b) { b.hidden = !c.unread; b.textContent = t; }
       if (mb) { mb.hidden = !c.unread; mb.textContent = t; }
+      const tb = U.$("#tabbadge"); if (tb) { tb.hidden = !c.unread; tb.textContent = t; }
     });
     /* the one menu button: everything unfolds from it */
     const menu = U.$("#menu"), btn = U.$("#menubtn");
@@ -83,22 +86,29 @@
   async function route(forced, noFx) {
     if (routing) { queued = true; return; }
     routing = true;
-    const k = forced || (location.hash || "#today").slice(1);
-    const key = NAV.find((n) => n[0] === k) ? k : "today";
+    const T = LN.tools;
+    let [k, sub] = (forced || (location.hash || "#today").slice(1)).split("/");
+    if (T.legacy[k]) [k, sub] = T.legacy[k];
+    const isTool = !!T.areas[k] && k !== "play" && !(k === "us" && !sub);
+    const key = isTool ? k : k === "us" ? "settings" : NAV.find((n) => n[0] === k) ? k : "today";
     const view = LN.views[key];
     const root = U.$("#view");
     const draw = async () => {
       currentKey = key;
       document.body.classList.toggle("on-chat", key === "chat");
       U.$$("#menu .mi").forEach((a) => a.classList.toggle("on", a.dataset.k === key));
-      const lbl = U.$("#menulbl"); if (lbl) lbl.textContent = (NAV.find((n) => n[0] === key) || [])[2] || "";
+      { const seg = (location.hash || "#today").slice(1).split("/")[0], main = ["today", "love", "play", "chat"].includes(seg) ? seg : "more"; U.$$(".tabbar a").forEach((a) => a.classList.toggle("on", a.dataset.tk === main)); const m = U.$("#tabmore"); if (m) m.classList.toggle("on", main === "more"); }
+      const lbl = U.$("#menulbl"); if (lbl) lbl.textContent = (NAV.find((n) => n[0] === key) || [])[2] || (T.areas[key] || {}).name || "";
       // each day gets its own soft pink mood
       const mood = LN.gen.moodFor(U.dateKey());
       document.documentElement.style.setProperty("--accent", mood.a);
       document.documentElement.style.setProperty("--accent-soft", mood.s);
+      T.leave();
       if (key !== "play") { LN.presence.setGame(""); LN.views.play.game = null; } // Play always opens on the games menu
+      else if (sub && LN.games[sub]) LN.views.play.game = sub;
+      document.documentElement.dataset.page = key + (sub ? "-" + sub : "");
       root.innerHTML = `<p class="loading">🌸</p>`;
-      try { await view.render(root); } catch (e) { console.error(e); root.innerHTML = `<div class="card center"><p class="big-text">Something wandered off 🥀</p><p class="muted">Pull down or press refresh and it will bloom again.</p></div>`; }
+      try { if (isTool) await T.renderArea(root, key, sub); else await view.render(root); } catch (e) { console.error(e); root.innerHTML = `<div class="card center"><p class="big-text">Something wandered off 🥀</p><p class="muted">Pull down or press refresh and it will bloom again.</p></div>`; }
       window.scrollTo(0, 0);
     };
     try {
@@ -239,7 +249,10 @@
     idleLock();
     clockWatch();
     syncWatch();
+    await LN.prefs.load();
     LN.presence.start();
+    LN.notify.start();
+    LN.xp.refresh();
     try { LN.ui.ambient(S.nameA, S.nameB); } catch (e) {}
     LN.chat.watch();
     await route(undefined, true);                                       // the home page is ready behind the welcome

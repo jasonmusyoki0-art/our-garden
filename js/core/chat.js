@@ -27,7 +27,7 @@
     });
     if (changed) saveSeen();
     C.unread = 0;
-    if (newest && newest > mySeenT && LN.db.mode === "cloud") {
+    if (newest && newest > mySeenT && LN.db.mode === "cloud" && LN.prefs.shared.get("read_receipts") !== false) {
       mySeenT = newest;
       LN.db.kvSet("chatseen:" + LN.ctx.who, { t: newest }).catch(() => {});
     }
@@ -136,6 +136,11 @@
     const list = U.$(".cmsgs", box), note = U.$(".cnote", box), input = U.$(".cin", box), who = U.$(".cwho", box), rbar = U.$(".creply", box);
     let live = true, lastSig = "", menu = null;
     mounts.add(box);
+    /* "… is typing": a tiny live line between your two phones (nothing is stored) */
+    const tp = document.createElement("p"); tp.className = "ctyping"; tp.hidden = true; tp.textContent = other + " is typing…"; list.after(tp);
+    let tTimer = 0, lastSent = 0;
+    const ch = LN.db.channel("typing", (m) => { if (m && m.w !== LN.ctx.who && LN.prefs.theirs().typing !== false) { tp.hidden = false; clearTimeout(tTimer); tTimer = setTimeout(() => (tp.hidden = true), 3500); } });
+    input.addEventListener("input", () => { if (LN.prefs.shared.get("typing") === false) return; if (Date.now() - lastSent > 2000) { lastSent = Date.now(); ch.send({ w: LN.ctx.who }); } });
 
     const closeMenu = () => { if (menu) { menu.remove(); menu = null; } };
     const flash = (id) => {
@@ -211,7 +216,7 @@
       const byId = new Map(C.msgs.map((m) => [m.id, m]));
       // the last of my messages that has been seen gets a "Seen" label
       let lastSeenId = "";
-      C.msgs.forEach((m) => { if (m.author === LN.ctx.who && !m.pending && C.otherSeen && m.created_at <= C.otherSeen) lastSeenId = m.id; });
+      if (LN.prefs.theirs().read_receipts !== false) C.msgs.forEach((m) => { if (m.author === LN.ctx.who && !m.pending && C.otherSeen && m.created_at <= C.otherSeen) lastSeenId = m.id; });
       list.textContent = "";
       if (!C.msgs.length) { const p = document.createElement("p"); p.className = "empty"; p.textContent = "No messages yet. Say hi 🌷"; list.appendChild(p); }
       let day = "";
@@ -264,7 +269,7 @@
       if (nearEnd || (C.msgs.length && C.msgs[C.msgs.length - 1].author === LN.ctx.who)) list.scrollTop = list.scrollHeight;
     };
     const unsub = C.on(paint);
-    const stop = () => { if (!live) return; live = false; mounts.delete(box); unsub(); document.removeEventListener("pointerdown", outside); closeMenu(); };
+    const stop = () => { if (!live) return; live = false; try { ch.close(); } catch (e) {} mounts.delete(box); unsub(); document.removeEventListener("pointerdown", outside); closeMenu(); };
     const unP = P.on(paintWho);
 
     U.$(".crx", box).onclick = () => { C.replyTo = null; paintReply(); };

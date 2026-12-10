@@ -15,6 +15,7 @@
   async function beat(off) {
     if (!P.enabled() || !LN.ctx.who) return;
     if (document.hidden && !off) return; // a background tab doesn't count as "online"
+    if (LN.prefs && LN.prefs.shared.get("share_online") === false) return; // they chose not to show when they're here
     try { await LN.db.kvSet("presence:" + LN.ctx.who + ":" + dev, { n: ++n, game: myGame, off: !!off, t: Date.now() }); } catch (e) {}
   }
   P.setGame = (g) => { if (myGame !== (g || "")) { myGame = g || ""; beat(); } };
@@ -23,6 +24,7 @@
     if (!P.enabled() || document.hidden) return;
     let rows = [];
     try { rows = await LN.db.kvList("presence:" + LN.ctx.other + ":"); } catch (e) { return; }
+    if (LN.prefs && LN.prefs.theirs().share_online === false) { P.known = false; P.online = false; emit(); return; }
     const now = Date.now(), was = P.online;
     let on = false, game = "", newest = 0, bestT = 0;
     rows.forEach((r) => {
