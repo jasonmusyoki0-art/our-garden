@@ -25,7 +25,7 @@ LN.views.play = {
         ${items.length > 12 ? '<input class="tsearch" id="gsearch" type="search" placeholder="Search games…" aria-label="Search games">' : ""}
         <div id="ggroups">${groups.map((g) => `<div class="tgroup"><h3 class="tgtitle">${U.esc(g.name)}</h3><div class="gamegrid">${g.list.map(([k, e, n, d]) => `<button class="gamecard" data-g="${k}" data-s="${U.esc((n + " " + d).toLowerCase())}"><span class="ge">${e}</span><b>${U.esc(n)}</b><small>${U.esc(d)}</small></button>`).join("")}</div></div>`).join("")}</div>`;
       const gs = U.$("#gsearch", root);
-      if (gs) gs.oninput = () => { const q = gs.value.trim().toLowerCase(); U.$$(".gamecard", root).forEach((c) => (c.hidden = !!q && !(LN.search ? LN.search.match(q, c.dataset.s) : c.dataset.s.includes(q)))); U.$$(".tgroup", root).forEach((g) => (g.hidden = !U.$$(".gamecard:not([hidden])", g).length)); };
+      if (gs) gs.oninput = () => { const q = gs.value.trim().toLowerCase(); U.$$(".gamecard", root).forEach((c) => (c.hidden = !!q && !(LN.search ? LN.search.score(q, c.dataset.s) >= 0.44 : c.dataset.s.includes(q)))); U.$$(".tgroup", root).forEach((g) => (g.hidden = !U.$$(".gamecard:not([hidden])", g).length)); };
       const ax = U.$("#arcxp", root); if (ax) (LN.tools.headers.play || []).forEach((f) => { try { f(ax, LN.tools.env()); } catch (e) {} });
       U.$$(".gamecard", root).forEach((b) => (b.onclick = () => { V.game = b.dataset.g; start(); }));
       const lg = U.$("#league", root);
@@ -165,7 +165,8 @@ LN.views.play = {
       const sl = () => (snd.textContent = LN.kit.fx.muted() ? "🔇 Sound off" : "🔊 Sound on");
       snd.onclick = () => { LN.kit.fx.setMuted(!LN.kit.fx.muted()); sl(); LN.kit.fx.pop(); };
       sl();
-      U.$("#gback", root).after(" ", how, " ", snd);
+      const evb = document.createElement("button"); evb.className = "btn small ghost"; evb.id = "evb"; const el2 = () => (evb.textContent = LN.kit.events.on() ? "🎲 Events: on" : "🎲 Events: off"); evb.onclick = () => { LN.kit.events.set(!LN.kit.events.on()); el2(); }; el2();
+      U.$("#gback", root).after(" ", how, " ", snd, " ", evb);
       const alive = () => V.game === game && document.body.contains(body);
       await LN.kit.tutorial(game, g.tut);
       if (!alive()) return;
@@ -190,6 +191,7 @@ LN.views.play = {
         upd();
       }
       const chg = U.$("#chg", stat); if (chg) chg.onclick = start;
+      if (LN.kit.events && game !== "scores") { const g0 = game, off = LN.kit.events.start(body, game, () => V.game === g0 && document.body.contains(body)); if (V.stopEvents) V.stopEvents(); V.stopEvents = off; }
       try { await g.run(body, { U, db, ctx, A, G }, opts); } catch (e) { console.error(e); body.innerHTML = `<p class="empty">This game wandered off 🥀 Try again.</p>`; }
     };
 

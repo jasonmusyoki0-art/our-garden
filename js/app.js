@@ -13,7 +13,16 @@
     ["adventures", "🧭", "Adventures"], ["future", "⏳", "Our Future"], ["chat", "💬", "Chat"], ["settings", "🤍", "Us"]
   ];
 
-  LN.lockNow = async () => { await LN.db.logout(); location.reload(); };
+  LN.lockNow = async () => {
+    /* always ends on the lock screen, even if the network is slow or sign-out fails */
+    try { sessionStorage.removeItem("ln_ok"); } catch (e) {}
+    try { await Promise.race([LN.db.logout(), new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
+    try { sessionStorage.removeItem("ln_ok"); } catch (e) {}
+    location.reload();
+  };
+  LN.askLock = async () => { if (await LN.ui.confirm("Lock the garden?", { ok: "Lock it 🔒", cancel: "Stay" })) LN.lockNow(); };
+  /* one handler for every lock button on every page (header, menu, fullscreen) */
+  document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-lock]"); if (b && !b.closest("#app > .top.offline")) { e.preventDefault(); LN.askLock(); } });
 
   /* auto-lock when idle */
   function idleLock() {
@@ -31,16 +40,17 @@
     app.innerHTML = `
       <header class="top"><a href="#today" class="brand script">${U.esc(C.appTitle)} <span>🌸</span></a><span class="pstat" id="pstat" hidden></span>
         <button class="menubtn" id="menubtn" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><span class="menulbl" id="menulbl">Today</span><span class="bars"><i></i><i></i><i></i></span><span class="nbadge" id="menubadge" hidden></span></button>
-        <button class="lockbtn" id="lockbtn" aria-label="Lock">🔒</button></header>
+        <button class="pdot" id="pdot" type="button" hidden aria-label="Online status"></button><span class="pdotpop" id="pdotpop" hidden></span>
+        <button class="lockbtn" id="lockbtn" data-lock aria-label="Lock the garden">🔒</button></header>
       <div class="menu" id="menu" hidden>
         <div class="menuback" id="menuback"></div>
-        <nav class="menupanel" aria-label="Pages">${NAV.map(([k, e, n], i) => `<a href="#${k}" data-k="${k}" class="mi" style="--i:${i}"><span class="mie">${e}</span><span class="mil">${n}</span>${k === "chat" ? '<span class="nbadge" id="chatbadge" hidden></span>' : ""}</a>`).join("")}</nav>
+        <nav class="menupanel" aria-label="Pages">${NAV.map(([k, e, n], i) => `<a href="#${k}" data-k="${k}" class="mi" style="--i:${i}"><span class="mie">${e}</span><span class="mil">${n}</span>${k === "chat" ? '<span class="nbadge" id="chatbadge" hidden></span>' : ""}</a>`).join("")}<button type="button" class="mi milock" data-lock style="--i:9"><span class="mie">🔒</span><span class="mil">Lock</span></button></nav>
       </div>
       <main id="view" tabindex="-1"></main>
       <footer class="foot">made with love 🤍</footer>
       <nav class="tabbar" aria-label="Quick tabs">${[["today", "🌸", "Home"], ["love", "💌", "Love"], ["play", "🎮", "Play"], ["chat", "💬", "Chat"]].map(([k, e, n]) => `<a href="#${k}" data-tk="${k}"><span class="tic">${e}</span><span class="tlab">${n}</span>${k === "chat" ? '<span class="nbadge" id="tabbadge" hidden></span>' : ""}</a>`).join("")}<button id="tabmore" aria-label="More pages"><span class="tic">✨</span><span class="tlab">More</span></button></nav>`;
     U.$("#tabmore").onclick = () => U.$("#menubtn").click();
-    U.$("#lockbtn").onclick = async () => { if (await LN.ui.confirm("Lock the garden?", { ok: "Lock it 🔒", cancel: "Stay" })) LN.lockNow(); };
+    U.$("#lockbtn").setAttribute("data-lock", "");
     /* online / last seen, on every page */
     const ps = U.$("#pstat");
     if (LN.presence.enabled()) {
@@ -49,7 +59,16 @@
         ps.hidden = !P.known;
         ps.innerHTML = P.online ? `<i class="dot on"></i>${n} online` : `<i class="dot"></i>${n} · ${U.esc(P.seenText())}`;
       };
-      LN.presence.on(paintP); paintP();
+      const dot = U.$("#pdot"), pop = U.$("#pdotpop");
+      const paintD = () => {
+        const P = LN.presence, n = ctx.name(ctx.other);
+        dot.hidden = !P.known; dot.className = "pdot " + (P.online ? "on" : "off");
+        pop.textContent = P.online ? `${n} is online now` : `${n} · ${P.seenText()}`;
+        dot.setAttribute("aria-label", pop.textContent);
+      };
+      let pt; dot.onclick = (e) => { e.stopPropagation(); paintD(); pop.hidden = !pop.hidden; clearTimeout(pt); if (!pop.hidden) pt = setTimeout(() => (pop.hidden = true), 3500); };
+      document.addEventListener("click", () => { pop.hidden = true; });
+      LN.presence.on(() => { paintP(); paintD(); }); paintP(); paintD();
     }
     LN.chat.dock();
     /* red dot on Chat when she's written something you haven't seen */
@@ -178,13 +197,24 @@
       LN.db[fn] = async (...a) => { const r = await o.apply(LN.db, a); rebase(); return r; };
     });
     const banner = document.createElement("button");
-    banner.id = "fresh"; banner.hidden = true; banner.textContent = "💌 Something new arrived. Tap to refresh";
-    banner.onclick = () => { banner.hidden = true; rebase(); route(); };
+    banner.id = "fresh"; banner.hidden = true; banner.textContent = "💌 Something new arrived. Tap to see it";
+    let target = "", prevParts = [];
+    banner.onclick = async () => {
+      banner.hidden = true; let go = target, note = null; target = "";
+      /* if she sent a "notification" with a link, go exactly there */
+      try {
+        const rows = (await LN.store.list("notif", { fresh: true })).filter((n) => n.to === LN.ctx.who && !n.seen && n.link);
+        rows.sort((a, b) => String(b.created_at || b.id).localeCompare(String(a.created_at || a.id)));
+        if (rows[0]) { note = rows[0]; go = rows[0].link.replace(/^#?/, "#"); LN.store.update(note.id, { seen: true }).catch(() => {}); }
+      } catch (e) {}
+      rebase();
+      if (go && go !== location.hash) location.hash = go; else route();
+    };
     document.body.appendChild(banner);
     const poll = async () => {
       if (busy || document.hidden) return;
       busy = true;
-      try { const n = await LN.db.fingerprint(); if (fp && n && n !== fp) { banner.hidden = false; fp = n; } else if (!fp) fp = n; } catch (e) {}
+      try { const n = await LN.db.fingerprint(); if (fp && n && n !== fp) { const A = n.split("-"), B = fp.split("-"), T = ["#questions", "#letters", "#memories", "#memories", "#calendar", ""]; const i = A.findIndex((v, k) => v !== B[k]); target = T[i] || ""; banner.hidden = false; fp = n; } else if (!fp) fp = n; } catch (e) {}
       busy = false;
     };
     rebase();

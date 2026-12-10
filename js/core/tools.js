@@ -56,7 +56,7 @@
       const extra = U.$("#areaextra", root);
       for (const f of T.headers[area] || []) { try { await f(extra, env); } catch (e) { console.error(e); } }
       const s = U.$("#tsearch", root);
-      if (s) s.oninput = () => { const q = s.value.trim().toLowerCase(); U.$$(".tool", root).forEach((a) => (a.hidden = !!q && !(LN.search ? LN.search.match(q, a.dataset.s) : a.dataset.s.includes(q)))); U.$$(".tgroup", root).forEach((g) => (g.hidden = !U.$$(".tool:not([hidden])", g).length)); };
+      if (s) s.oninput = () => { const q = s.value.trim().toLowerCase(); U.$$(".tool", root).forEach((a) => (a.hidden = !!q && !(LN.search ? LN.search.score(q, a.dataset.s) >= 0.44 : a.dataset.s.includes(q)))); U.$$(".tgroup", root).forEach((g) => (g.hidden = !U.$$(".tool:not([hidden])", g).length)); };
       return;
     }
     const t = T.find(area, sub);

@@ -43,3 +43,19 @@ Our World > Our Characters: anime-style Jason and Linet (layered SVG): 8 hairsty
 - Watch & Listen: Together (synced start), Watch alone, or Pop out as a mini tile that stays while you browse.
 - Photos: grids and the photo viewer now fit phone and laptop screens.
 - Speed: no blur on phones, animations pause in background tabs, lazy images.
+
+## Game modes (latest)
+Every game that is two-sided now offers: play Linet online (from different devices) OR play the computer offline with Easy / Medium / Hard.
+- Board/classic: Chess, Ludo, Tic-Tac-Toe, Connect 4, Reversi, Dots & Boxes, Pong, Rock-Paper-Scissors (already had both), plus Checkers (new computer player, 3 levels).
+- Race games (same puzzle for both, or race a computer): Match Race, Word Search, Sudoku, Heart Maze, Word Duel, Couple Trivia. The computer gets random distractions (butterfly, snack, dizzy) that slow it down.
+- Who Is More Likely To? and Would You Rather: play with Linet, or with the computer picking.
+- Random events: every 30-70 seconds a surprise can pop up (bonus XP, a playful dare, or a twist). Switch off with the 🎲 button in any game.
+Still solo-only: Hangman, Memory Sequence, Reaction Speed, Mystery Box (they have no opponent by nature), and the couple-talk games Truth or Dare / Deep Questions / How Well Do You Know Me.
+
+## v22 fixes
+- Map uses your CARTO key (restrict it to your site in the CARTO dashboard, see SECURITY.md).
+- 🔒 works on every page (header, More menu, fullscreen-safe) and always reaches the lock screen.
+- Phone: floating chat bubble removed (Chat is in the bottom bar); the More tab is bigger.
+- Word Duel: built-in dictionary (~190k words, offline), 10 tiles, many words per round, best-word reveal.
+- "Something new" banner now takes you to the new thing (notification link, or the right page).
+- Dark mode: keypad numbers and chat reply readable. Toggles are smaller and prettier.

@@ -6,14 +6,17 @@
 (function () {
   const LN = window.LN, U = LN.util;
   const M = (LN.map = {});
+  /* CARTO map key. A key used in a website is public by nature (anyone can see it in the browser),
+     so in the CARTO dashboard restrict it to your site's address. Override it with LN.config.mapKey. */
+  const KEY = (LN.config && LN.config.mapKey) || "cb1_5o06_1_e77c66be65a5d128e419c99a";
   M.ok = () => !!window.L;
   M.show = (el, o = {}) => {
     if (!window.L) { el.innerHTML = `<p class="empty">The map couldn't load 🥀</p>`; return { setPins() {}, fit() {}, flyTo() {}, destroy() {} }; }
     el.classList.add("lnmap");
     const map = L.map(el, { zoomControl: true, attributionControl: true, worldCopyJump: true }).setView(o.center || [20, 10], o.zoom || 2);
     el.style.position = el.style.position || "relative"; if (LN.fs) LN.fs.add(el, () => setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 120));
-    const url = () => "https://{s}.basemaps.cartocdn.com/" + (document.documentElement.dataset.mode === "dark" ? "dark_all" : "rastertiles/voyager") + "/{z}/{x}/{y}{r}.png";
-    const tiles = L.tileLayer(url(), { maxZoom: 19, subdomains: "abcd", attribution: "© OpenStreetMap © CARTO" }).addTo(map);
+    const url = () => "https://basemaps.cartocdn.com/" + (document.documentElement.dataset.mode === "dark" ? "dark_all" : "rastertiles/voyager") + "/{z}/{x}/{y}{r}.png?key=" + KEY;
+    const tiles = L.tileLayer(url(), { maxZoom: 19, attribution: "© OpenStreetMap © CARTO" }).addTo(map);
     if (LN.prefs && LN.prefs.on) LN.prefs.on(() => setTimeout(() => { try { tiles.setUrl(url()); } catch (e) {} }, 200));
     let layer = L.layerGroup().addTo(map), temp = null;
     const icon = (e) => L.divIcon({ className: "lnpin", html: `<span>${U.esc(e || "📍")}</span>`, iconSize: [34, 34], iconAnchor: [17, 32], popupAnchor: [0, -28] });
@@ -41,7 +44,7 @@
   };
   M.search = async (q) => {
     try {
-      const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&q=" + encodeURIComponent(q), { headers: { Accept: "application/json" }, referrerPolicy: "no-referrer" });
+      const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&q=" + encodeURIComponent(q), { headers: { Accept: "application/json" } });
       return (await r.json()).map((x) => ({ name: x.display_name, lat: +x.lat, lng: +x.lon }));
     } catch (e) { return []; }
   };

@@ -11,9 +11,9 @@
   <meta name="format-detection" content="telephone=no">
   <!-- keep search engines and link previews away from your private little world -->
   <meta name="robots" content="noindex, nofollow, noarchive">
-  <meta name="referrer" content="no-referrer">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <!-- Security: only allow scripts/connections from places we trust -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com; media-src 'self' blob: https://*.supabase.co; connect-src 'self' blob: https://api.dictionaryapi.dev https://www.youtube.com https://open.spotify.com https://*.supabase.co wss://*.supabase.co https://nominatim.openstreetmap.org; frame-src https://www.youtube-nocookie.com https://open.spotify.com https://assets.pinterest.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com; media-src 'self' blob: https://*.supabase.co; connect-src 'self' blob: https://www.youtube.com https://open.spotify.com https://*.supabase.co wss://*.supabase.co https://nominatim.openstreetmap.org; frame-src https://www.youtube-nocookie.com https://open.spotify.com https://assets.pinterest.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -104,6 +104,7 @@
   <script src="js/games/action.js"></script>
   <script src="js/games/puzzle.js"></script>
   <script src="js/games/checkers.js"></script>
+  <script src="js/games/events.js"></script>
   <script src="js/views/play.js"></script>
   <script src="js/views/calendar.js"></script>
   <script src="js/views/memories.js"></script>

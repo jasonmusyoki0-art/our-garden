@@ -128,3 +128,42 @@ html.paused *, html.paused *::before, html.paused *::after { animation-play-stat
 .card, .btn, .chip, .tool, .atile { transition-property: transform, background-color, box-shadow, opacity; } body { -webkit-font-smoothing: antialiased; } main#view { overflow-anchor: none; }
 .cgrid { grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); } .cgrid > * { min-width: 0; overflow-wrap: anywhere; }
 .skyui .chip { padding: .3rem .7rem; min-height: 36px; font-size: .82rem; } .skywrap .fsbtn { top: auto; bottom: 10px; right: 10px; } .skymsg { padding-right: 56px; padding-left: 56px; }
+
+/* ===== v22: fixes ===== */
+button.mi { border: 0; background: transparent; font-family: inherit; cursor: pointer; }
+/* phone: no floating chat bubble (Chat lives in the bottom bar), bigger "More" */
+@media (max-width: 700px) {
+  .cdock { display: none !important; }
+  #tabmore { background: var(--accent-soft); color: var(--accent); flex: 1.15; }
+  #tabmore .tic { font-size: 1.6rem; font-weight: 800; }
+  #tabmore .tlab { font-weight: 800; }
+}
+/* keypad + reply readable in dark */
+:root[data-mode="dark"] .pad button { background: rgba(255,255,255,.14); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,160,215,.35); }
+:root[data-mode="dark"] .pad button:active { background: var(--accent); color: #fff; }
+:root[data-mode="dark"] .pad .ghost { background: transparent; color: #ffd6ee; box-shadow: none; }
+:root[data-mode="dark"] .creply { background: rgba(255,255,255,.12); color: #fff; border-left-color: #ff8ccf; }
+:root[data-mode="dark"] .creply .crtxt { color: #fff; } :root[data-mode="dark"] .crx { color: #ffd6ee; }
+:root[data-mode="dark"] .cquote { background: rgba(255,255,255,.14); color: #fff; border-left-color: #ff8ccf; }
+:root[data-mode="dark"] .cquote * { color: inherit; }
+:root[data-mode="dark"] .cmenu, :root[data-mode="dark"] .cact { background: #2a1f48; color: #fff; }
+:root[data-mode="dark"] .cact button { color: #fff; }
+/* smaller, prettier toggles */
+.dmsw { width: 40px; height: 22px; border-width: 0; box-shadow: inset 0 0 0 1.5px var(--pink-200, #f4c2d7); background: linear-gradient(135deg, #ffe3ef, #ffd0e3); }
+.dmsw .dmk { top: 2px; left: 2px; width: 18px; height: 18px; font-size: 10px; }
+.dmsw[aria-checked="true"] { background: linear-gradient(135deg, #3a2a6e, #6b3fa0); box-shadow: inset 0 0 0 1.5px rgba(255,160,215,.5); }
+.dmsw[aria-checked="true"] .dmk { transform: translateX(18px); }
+.sw i { width: 38px; height: 22px; background: #ead9e2; box-shadow: inset 0 1px 3px rgba(0,0,0,.12); }
+.sw i::after { top: 3px; left: 3px; width: 16px; height: 16px; }
+.sw input:checked + i { background: linear-gradient(135deg, var(--accent), #ff82ac); } .sw input:checked + i::after { transform: translateX(16px); }
+:root[data-mode="dark"] .sw i { background: rgba(255,255,255,.2); }
+:root[data-mode="dark"] #tabmore { background: rgba(255,111,181,.24); color: #ffe3f3; box-shadow: inset 0 0 0 1px rgba(255,150,210,.5); }
+/* online / offline dot (phones) */
+.pdot { display: none; position: relative; flex: none; width: 26px; height: 26px; border: 0; padding: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.pdot::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 3px rgba(229,72,77,.22); }
+.pdot.on::after { background: #2fbf71; box-shadow: 0 0 0 3px rgba(47,191,113,.25); animation: pdp 2s infinite; }
+@keyframes pdp { 50% { box-shadow: 0 0 0 6px rgba(47,191,113,.08); } }
+.pdotpop { position: fixed; top: calc(58px + env(safe-area-inset-top)); right: 12px; z-index: 90; background: #2a1f48; color: #fff; padding: .5rem .8rem; border-radius: 14px; font-size: .82rem; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.25); max-width: 80vw; }
+.pdotpop[hidden] { display: none; }
+@media (max-width: 640px) { .top .pdot:not([hidden]) { display: inline-block; } }
+@media (max-width: 640px) { .top { gap: .3rem; padding-left: .8rem; padding-right: .8rem; } .top .brand { font-size: 1rem !important; white-space: nowrap; min-width: 0; } .top .srchbtn, .top .lockbtn { width: 36px; height: 36px; } }
