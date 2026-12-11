@@ -171,13 +171,15 @@ LN.views.play = {
       await LN.kit.tutorial(game, g.tut);
       if (!alive()) return;
       let opts = {};
-      if (g.vs) { opts = await LN.kit.chooser(body); if (!alive()) return; }
+      LN.kit.curGame = game; LN.kit.pass = false;
+      if (g.vs) { opts = await LN.kit.chooser(body); if (!alive()) return; LN.kit.pass = !!opts.pass; }
       /* a status line above the board: who you're playing, and whether she's online */
       const stat = document.createElement("div");
       stat.className = "gstat"; stat.id = "gstat";
       body.before(stat);
       const lv = { 1: "Easy", 2: "Medium", 3: "Hard" };
       if (game === "scores") { LN.presence.setGame(""); stat.remove(); }
+      else if (g.vs && opts.pass) { stat.innerHTML = `<span class="pchip on">📱 Both of you, one phone · pass it back and forth</span> <button class="linkbtn" id="chg">Change opponent</button>`; LN.presence.setGame(""); }
       else if (g.vs && opts.cpu) { stat.innerHTML = `<span class="pchip on">🤖 You vs the computer · ${lv[opts.level]}</span> <button class="linkbtn" id="chg">Change opponent</button>`; LN.presence.setGame(""); }
       else {
         LN.presence.setGame(game);
@@ -192,7 +194,7 @@ LN.views.play = {
       }
       const chg = U.$("#chg", stat); if (chg) chg.onclick = start;
       if (LN.kit.events && game !== "scores") { const g0 = game, off = LN.kit.events.start(body, game, () => V.game === g0 && document.body.contains(body)); if (V.stopEvents) V.stopEvents(); V.stopEvents = off; }
-      try { await g.run(body, { U, db, ctx, A, G }, opts); } catch (e) { console.error(e); body.innerHTML = `<p class="empty">This game wandered off 🥀 Try again.</p>`; }
+      try { await g.run(body, { U, db: opts.pass ? Object.create(db, { mode: { value: "local" } }) : db, ctx, A, G }, opts); } catch (e) { console.error(e); body.innerHTML = `<p class="empty">This game wandered off 🥀 Try again.</p>`; }
     };
 
     if (V.game) start(); else menu();

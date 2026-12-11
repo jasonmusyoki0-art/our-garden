@@ -68,9 +68,9 @@
   /* In "computer" mode the game state lives only on this device (works offline); otherwise it syncs with her. */
   kit.session = async (box, key, fresh, paint, opts = {}) => {
     let S;
-    if (!opts.cpu) S = await kit.sync(box, key, fresh, paint);
+    if (!opts.cpu && !kit.pass) S = await kit.sync(box, key, fresh, paint);
     else {
-      S = { st: fresh(), dirty: false, save: async () => {} };
+      S = { st: fresh(), dirty: false, save: async () => {} }; paint && 0;
       S.reset = () => { S.st = fresh(); paint(); };
       /* the computer's own moves don't call save(), so watch for the end of the game */
       S.timer = setInterval(() => {
@@ -193,11 +193,15 @@
   kit.namer = (cpu) => (w) => (cpu ? (w === "a" ? LN.ctx.name(LN.ctx.who) : "Computer 🤖") : LN.ctx.name(w));
 
   /* "Who do you want to play against?" */
+  /* board games that can also be played by two people on one phone */
+  const PASSOK = { chess: 1, c4: 1, dots: 1, ludo: 1, reversi: 1, ttt: 1, checkers: 1 };
+  kit.pass = false;
   kit.chooser = (box) =>
     new Promise((resolve) => {
       const U = LN.util, P = LN.presence, off = !!LN.offlineOnly;
       box.innerHTML = `<div class="card chooser"><h3>Who do you want to play against?</h3>
         <button class="opt" data-m="partner" ${off ? "disabled" : ""}><span class="oi">👫</span><span class="ot"><b>${U.esc(LN.ctx.name(LN.ctx.other))}</b><small id="pstat"></small></span></button>
+        ${PASSOK[LN.kit.curGame] && LN.db.mode === "cloud" ? `<button class="opt" data-m="pass"><span class="oi">📱</span><span class="ot"><b>Both of us, on this phone</b><small>Pass the phone back and forth · no internet needed</small></span></button>` : ""}
         <div class="opt cpu"><span class="oi">🤖</span><span class="ot"><b>The computer</b><small>Works with no internet</small></span>
           <span class="lv"><button class="btn small ghost" data-l="1">Easy</button><button class="btn small ghost" data-l="2">Medium</button><button class="btn small" data-l="3">Hard</button></span></div></div>`;
       const upd = () => {
@@ -212,6 +216,7 @@
         const b = e.target.closest("button");
         if (!b || b.disabled) return;
         if (b.dataset.m === "partner") { unsub(); box.onclick = null; resolve({ cpu: false }); }
+        else if (b.dataset.m === "pass") { unsub(); box.onclick = null; resolve({ cpu: false, pass: true }); }
         else if (b.dataset.l) { unsub(); box.onclick = null; resolve({ cpu: true, level: +b.dataset.l }); }
       };
     });

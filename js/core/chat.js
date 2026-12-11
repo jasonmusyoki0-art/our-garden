@@ -292,7 +292,13 @@
     let stop = null;
     const close = () => { sheet.hidden = true; fab.setAttribute("aria-expanded", "false"); if (stop) { stop(); stop = null; } };
     const open = () => { sheet.hidden = false; fab.setAttribute("aria-expanded", "true"); stop = C.mount(body); setTimeout(() => { const i = U.$(".cin", body); if (i && innerWidth > 700) i.focus(); }, 50); };
-    fab.onclick = () => (sheet.hidden ? open() : close());
+    let moved = false;
+    try { const sp = JSON.parse(localStorage.getItem("ln_fab") || "null"); if (sp) { wrap.style.left = Math.min(sp.x, innerWidth - 56) + "px"; wrap.style.top = Math.min(sp.y, innerHeight - 56) + "px"; wrap.style.right = wrap.style.bottom = "auto"; } } catch (e) {}
+    fab.addEventListener("pointerdown", (e) => { const r = wrap.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top, sx = e.clientX, sy = e.clientY; moved = false;
+      const mv = (m) => { if (!moved && Math.hypot(m.clientX - sx, m.clientY - sy) < 8) return; moved = true; const x = Math.max(4, Math.min(innerWidth - 52, m.clientX - ox)), y = Math.max(60, Math.min(innerHeight - 52, m.clientY - oy)); wrap.style.left = x + "px"; wrap.style.top = y + "px"; wrap.style.right = wrap.style.bottom = "auto"; };
+      const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); if (moved) { try { const b = wrap.getBoundingClientRect(); localStorage.setItem("ln_fab", JSON.stringify({ x: b.left, y: b.top })); } catch (e) {} } };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up); });
+    fab.onclick = () => { if (moved) { moved = false; return; } sheet.hidden ? open() : close(); };
     U.$(".cclose", wrap).onclick = close;
     window.addEventListener("hashchange", () => { if (location.hash === "#chat") close(); });
     C.on(() => { badge.hidden = !C.unread || !sheet.hidden; badge.textContent = C.unread > 9 ? "9+" : C.unread; });

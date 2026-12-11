@@ -59,3 +59,8 @@ Still solo-only: Hangman, Memory Sequence, Reaction Speed, Mystery Box (they hav
 - Word Duel: built-in dictionary (~190k words, offline), 10 tiles, many words per round, best-word reveal.
 - "Something new" banner now takes you to the new thing (notification link, or the right page).
 - Dark mode: keypad numbers and chat reply readable. Toggles are smaller and prettier.
+
+## v26
+- Mini video screen: drag by its top edge, resize with the corner grip (⤢ resets to small/big).
+- Board games (Chess, Checkers, Tic-Tac-Toe, Connect 4, Reversi, Dots & Boxes, Ludo) can also be played by two people on one phone ("Both of us, on this phone"), besides online with Linet or against the computer.
+- Dark-mode contrast pass, ON/OFF pill switches, notifications Allow/Don't allow.

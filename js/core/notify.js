@@ -15,6 +15,8 @@
     } catch (e) { return false; }
   };
   N.can = () => "Notification" in window;
+  N.off = () => { try { return localStorage.getItem("ln_nopush") === "1"; } catch (e) { return false; } };
+  N.setOff = (v) => { try { v ? localStorage.setItem("ln_nopush", "1") : localStorage.removeItem("ln_nopush"); } catch (e) {} };
   N.ask = async () => { if (!N.can()) return "unsupported"; try { return await Notification.requestPermission(); } catch (e) { return "denied"; } };
   const shown = new Set();
   const poll = async () => {
@@ -31,7 +33,7 @@
         document.body.appendChild(t);
         setTimeout(() => t.classList.add("in"), 20);
         setTimeout(() => { t.classList.remove("in"); setTimeout(() => t.remove(), 400); }, 6500);
-        try { if (N.can() && Notification.permission === "granted") new Notification(LN.config.appTitle, { body: n.text }); } catch (e) {}
+        try { if (N.can() && !N.off() && Notification.permission === "granted") new Notification(LN.config.appTitle, { body: n.text }); } catch (e) {}
         LN.store.update(n.id, { seen: true }).catch(() => {});
       }
     } catch (e) {}

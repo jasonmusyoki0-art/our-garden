@@ -69,9 +69,10 @@ LN.views.settings = {
       ["local", "names", "Names floating in the background", "Jason & Linet drifting softly behind the pages."]
     ];
     const paintSw = () => {
-      U.$("#sw", root).innerHTML = rows.map(([kind, k, t, d]) => { const on = kind === "shared" ? P.shared.get(k) !== false : !!P.get(k); return `<label class="sw"><span><b>${U.esc(t)}</b><small>${U.esc(d)}</small></span><input type="checkbox" data-k="${k}" data-kind="${kind}" ${on ? "checked" : ""}><i></i></label>`; }).join("") + (LN.notify.can() && Notification.permission !== "granted" ? `<button class="btn small ghost" id="askn">Allow phone/computer notifications</button>` : "");
+      U.$("#sw", root).innerHTML = rows.map(([kind, k, t, d]) => { const on = kind === "shared" ? P.shared.get(k) !== false : !!P.get(k); return `<label class="sw"><span><b>${U.esc(t)}</b><small>${U.esc(d)}</small></span><input type="checkbox" data-k="${k}" data-kind="${kind}" ${on ? "checked" : ""}><i></i></label>`; }).join("") + (LN.notify.can() ? (Notification.permission === "denied" ? `<p class="muted">Phone notifications are blocked in your browser settings.</p>` : Notification.permission === "granted" && !LN.notify.off() ? `<button class="btn small ghost" id="offn">🔕 Turn off phone/computer notifications</button>` : `<div class="row wrap"><button class="btn small ghost" id="askn">🔔 Allow phone/computer notifications</button>${Notification.permission === "default" && LN.notify.off() ? "" : `<button class="btn small ghost" id="offn">🚫 Don't allow</button>`}</div>`) : "");
       U.$$("#sw input", root).forEach((c) => (c.onchange = () => { c.dataset.kind === "shared" ? P.shared.set(c.dataset.k, c.checked) : P.set(c.dataset.k, c.checked); }));
-      const an = U.$("#askn", root); if (an) an.onclick = async () => { await LN.notify.ask(); paintSw(); };
+      const an = U.$("#askn", root); if (an) an.onclick = async () => { LN.notify.setOff(false); await LN.notify.ask(); paintSw(); };
+      const on2 = U.$("#offn", root); if (on2) on2.onclick = () => { LN.notify.setOff(true); U.toast("Notifications are off on this device"); paintSw(); };
     };
     paintSw();
     /* tools that live under "Us" */
