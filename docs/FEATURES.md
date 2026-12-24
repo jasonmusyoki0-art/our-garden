@@ -64,3 +64,7 @@ Still solo-only: Hangman, Memory Sequence, Reaction Speed, Mystery Box (they hav
 - Mini video screen: drag by its top edge, resize with the corner grip (⤢ resets to small/big).
 - Board games (Chess, Checkers, Tic-Tac-Toe, Connect 4, Reversi, Dots & Boxes, Ludo) can also be played by two people on one phone ("Both of us, on this phone"), besides online with Linet or against the computer.
 - Dark-mode contrast pass, ON/OFF pill switches, notifications Allow/Don't allow.
+
+## v30: Watch Together and Our Playlist fixed
+- Watch Together: one shared timeline. Start, pause, play, scrubbing and drift are synced; the page shows "✅ Linet's phone joined" or an error if the shared room can't be reached.
+- Our Playlist: songs play in the shared player (mini screen while you browse/play/chat), auto-next, previous/shuffle, error skip and "Open ↗". Fixed a bug where the video id was never saved (older songs are recovered from their saved link).

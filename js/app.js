@@ -233,7 +233,7 @@
   }
 
   async function boot() {
-    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
+    if ("serviceWorker" in navigator && !window.LNNative && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
     LN.art.petals();
     LN.art.garlands();
     /* quiet safety net: a hiccup anywhere shows one gentle note instead of a pile of errors */

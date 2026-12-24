@@ -234,3 +234,7 @@ body.on-chat #dock:not(.inpage)[style*="left"] { right: auto; }
 .sw i::before { right: 11px; font-size: .62rem; } .sw input:checked + i::before { left: 11px; right: auto; }
 .dk-foot { height: 18px; position: relative; } #dock.inpage .dk-foot { display: none; } .dk-grip { position: absolute; right: 0; bottom: 0; width: 34px; height: 18px; cursor: nwse-resize; touch-action: none; z-index: 3; background: linear-gradient(135deg, transparent 52%, rgba(255,255,255,.75) 52% 58%, transparent 58% 70%, rgba(255,255,255,.75) 70% 76%, transparent 76%); border-bottom-right-radius: 16px; }
 #dock.inpage .dk-grip { display: none; } #dock.big:not(.inpage) { max-width: calc(100vw - 8px); }
+/* v30: player error panel, status chips */
+.dk-err { position: absolute; inset: 0; display: grid; place-content: center; gap: .5rem; text-align: center; padding: .8rem; background: #14082e; color: #f3e8ff; font-size: .85rem; z-index: 2; } .dk-err[hidden] { display: none; } .dk-err p { margin: 0; } .dk-err .btn { text-decoration: none; }
+#dock .dk-bar button[hidden] { display: none; }
+.pchip.local { opacity: .85; }
