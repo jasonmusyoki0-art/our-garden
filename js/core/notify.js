@@ -33,7 +33,7 @@
   /* the actual system notification. Android Chrome only allows it through the service worker, so go through that when we can. */
   const sys = async (title, body, o) => {
     if (!N.canSystem()) return false;
-    const opt = { body, icon: "icons/icon-192.png", badge: "icons/icon-192.png", tag: o.tag || "garden", renotify: true, data: { link: o.link || "" } };
+    const opt = { body, icon: "icons/icon-192.png", badge: "icons/badge-96.png", tag: o.tag || "garden", renotify: true, data: { link: o.link || "" } };
     try {
       if (!window.LNNative && navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
         const reg = (await navigator.serviceWorker.getRegistration()) || (await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(r, 1500))]));
