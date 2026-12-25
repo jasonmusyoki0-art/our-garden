@@ -68,3 +68,8 @@ Still solo-only: Hangman, Memory Sequence, Reaction Speed, Mystery Box (they hav
 ## v30: Watch Together and Our Playlist fixed
 - Watch Together: one shared timeline. Start, pause, play, scrubbing and drift are synced; the page shows "✅ Linet's phone joined" or an error if the shared room can't be reached.
 - Our Playlist: songs play in the shared player (mini screen while you browse/play/chat), auto-next, previous/shuffle, error skip and "Open ↗". Fixed a bug where the video id was never saved (older songs are recovered from their saved link).
+
+## v31
+- Watch Together no longer jitters: both phones use the server clock, drift is only corrected when clearly off (>4s twice, at most every 12s), and the page updates in place.
+- 🎄 Christmas & New Year mode (auto 1 Dec–6 Jan; toggle in Us → Privacy & comfort): snow, Santa, twinkling lights, festive colours/font, daily wishes 24 Dec–1 Jan.
+- 🔔 Notifications: pop-ups + system notifications (laptop, Android, iPhone home-screen app), per-type switches, tests, and real background push (docs/PUSH-SETUP.md).

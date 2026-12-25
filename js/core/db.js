@@ -193,6 +193,15 @@
       return r ? r.value : null;
     },
     /* every setting whose name starts with `prefix` (used so MANY devices can each have their own entry) */
+    /* call a Supabase Edge Function (used for real push notifications). Resolves { ok, ... } and never throws. */
+    async fn(name, body) {
+      if (!cloud) return { ok: false, why: "local" };
+      try {
+        const { data, error } = await sb.functions.invoke(name, { body });
+        if (error) { let m = (error.message || "error"); try { const j = error.context && (await error.context.json()); if (j && j.error) m = j.error; } catch (e) {} return { ok: false, why: /not found|404|Failed to send|FunctionsFetch/i.test(m) ? "not deployed" : m }; }
+        return Object.assign({ ok: true }, data || {});
+      } catch (e) { return { ok: false, why: (e && e.message) || "error" }; }
+    },
     async kvList(prefix) {
       if (cloud) {
         const { data, error } = await sb.from("kv").select("key,value").like("key", prefix + "%").limit(200);

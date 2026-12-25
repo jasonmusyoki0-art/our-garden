@@ -19,7 +19,11 @@
   const W = (LN.watch = { st: { cur: null, queue: [], rx: [], line: null, ack: null }, playing: null, rt: null, base: null, line: null, subs: [], hLine: "", lastApply: 0, pollOk: 0, pollErr: "", log: [] });
   const dock = () => document.getElementById("dock");
   const me = () => LN.ctx.who, her = () => LN.ctx.name(LN.ctx.other);
-  const target = (l) => (!l ? 0 : l.playing ? l.pos + Math.max(0, (Date.now() - l.t) / 1000) : l.pos);
+  /* Two phones never have exactly the same clock. We measure each phone's offset to the server clock, so "now" means the same moment on both. */
+  let skew = 0; const now = () => Date.now() + skew; W.now = now;
+  const sync = async () => { try { const t0 = Date.now(); const r = await fetch("index.html?t=" + t0, { method: "HEAD", cache: "no-store" }); const d = r.headers.get("date"); if (d) { const t1 = Date.now(), srv = new Date(d).getTime() + 500; const off = srv - (t0 + t1) / 2; if (Math.abs(off) < 36e5) skew = Math.round(off); } } catch (e) {} };
+  sync(); setInterval(sync, 5 * 60000); W.skew = () => skew;
+  const target = (l) => (!l ? 0 : l.playing ? l.pos + Math.max(0, (now() - l.t) / 1000) : l.pos);
   W.target = target;
 
   /* ---------- the player (dock) ---------- */
@@ -97,11 +101,12 @@
     W.line = o.line || null; if (o.line) W.hLine = o.line.id;
     d.hidden = false; document.body.classList.add("has-dock"); setBar(); if (W.restorePos) W.restorePos();
     const go = () => { cnt.hidden = true; const p = o.line ? target(o.line) : o.from || 0; W.base = { pos: p, t: Date.now() }; W.lastApply = Date.now(); f.src = src(c, p); W.layout(); };
-    if (o.line && o.line.t > Date.now() + 300) {
+    if (o.line && o.line.t > now() + 300) {
       f.src = "about:blank"; cnt.hidden = false;
-      const tick = () => { const left = Math.ceil((o.line.t - Date.now()) / 1000); if (left <= 0) { clearInterval(W.cdTimer); go(); } else cnt.textContent = left; };
+      const tick = () => { const left = Math.ceil((o.line.t - now()) / 1000); if (left <= 0) { clearInterval(W.cdTimer); go(); } else cnt.textContent = left; };
       tick(); W.cdTimer = setInterval(tick, 200);
     } else go();
+    if (isYT(c)) { const sa = W.playing.startedAt; setTimeout(() => { if (W.playing && W.playing.startedAt === sa && !W.errShown && (!W.rt || (W.rt.state !== 1 && W.rt.state !== 2 && W.rt.state !== 3)) && !(o.line && o.line.t > now())) U.toast("Tap ▶ on the video to start it 👆"); }, 14000); }
     W.layout(); W.emit();
   };
   W.close = () => { clearInterval(W.cdTimer); clearTimeout(W.skipT); const d = dock(); if (d) { d.querySelector("iframe").src = "about:blank"; d.hidden = true; d.classList.remove("inpage", "big"); d.style.cssText = ""; } W.playing = null; W.rt = null; W.line = null; document.body.classList.remove("has-dock"); W.emit(); };
@@ -116,9 +121,9 @@
     const d = dock(); if (!d || d.hidden) return;
     const slot = document.getElementById("wslot"), top = document.querySelector(".top"), tb = document.querySelector(".tabbar"), p = W.playing;
     let ok = false, r;
-    if (slot && slot.isConnected && p && (slot.dataset.vid === p.vid || (slot.dataset.list && p.list)) && !document.body.classList.contains("menu-open")) { r = slot.getBoundingClientRect(); const hb = top ? top.getBoundingClientRect().bottom : 0, lim = tb && getComputedStyle(tb).display !== "none" ? tb.getBoundingClientRect().top : innerHeight; ok = r.top >= hb - 2 && r.bottom <= lim + 2 && r.width > 50; }
-    if (ok) { d.classList.add("inpage"); d.classList.remove("big"); const s = d.style; s.left = r.left + "px"; s.top = r.top + "px"; s.width = r.width + "px"; s.height = r.height + "px"; s.right = s.bottom = "auto"; }
-    else if (d.classList.contains("inpage")) { d.classList.remove("inpage"); d.style.cssText = ""; if (W.restorePos) W.restorePos(); }
+    if (slot && slot.isConnected && p && (slot.dataset.vid === p.vid || (slot.dataset.list && p.list)) && !document.body.classList.contains("menu-open")) { r = slot.getBoundingClientRect(); const hb = top ? top.getBoundingClientRect().bottom : 0, lim = tb && getComputedStyle(tb).display !== "none" ? tb.getBoundingClientRect().top : innerHeight; const tol = d.classList.contains("inpage") ? r.height * 0.45 : 2; ok = r.top >= hb - tol && r.bottom <= lim + tol && r.width > 50; }
+    if (ok) { d.classList.add("inpage"); d.classList.remove("big"); const s = d.style, k = [r.left, r.top, r.width, r.height].map((v) => Math.round(v)).join(); if (d.dataset.k !== k) { d.dataset.k = k; s.left = r.left + "px"; s.top = r.top + "px"; s.width = r.width + "px"; s.height = r.height + "px"; s.right = s.bottom = "auto"; } }
+    else if (d.classList.contains("inpage")) { d.classList.remove("inpage"); delete d.dataset.k; d.style.cssText = ""; if (W.restorePos) W.restorePos(); }
     document.body.classList.toggle("watch-page", !!(slot && slot.isConnected));
   };
   addEventListener("scroll", () => W.layout(), { passive: true, capture: true }); addEventListener("resize", () => W.layout()); setInterval(W.layout, 400);
@@ -132,34 +137,39 @@
 
   /* publish a new point on the shared timeline */
   W.publish = async (playing, pos, extra) => {
-    const l = Object.assign({ id: uid(), by: me(), pos: Math.max(0, pos), t: Date.now(), playing: !!playing, vid: W.playing ? W.playing.vid : "" }, extra || {});
+    const l = Object.assign({ id: uid(), by: me(), pos: Math.max(0, pos), t: now(), playing: !!playing, vid: W.playing ? W.playing.vid : "" }, extra || {});
     W.line = l; W.hLine = l.id; await W.merge(); W.st.line = l; await W.save(); W.emit(); return l;
   };
   /* make this phone follow a point on the shared timeline */
   const follow = (l, why) => {
     W.lastApply = Date.now(); W.line = l;
     if (!W.playing || !isYT(W.playing.c) || W.playing.alone) return;
-    if (l.playing) { cmd("seekTo", [target(l), true]); cmd("playVideo"); } else { cmd("pauseVideo"); cmd("seekTo", [l.pos, true]); }
+    const r = W.rt, off = Math.abs(W.pos() - (l.playing ? target(l) : l.pos));
+    if (l.playing) { if (!r || off > 1.5 || l.force) cmd("seekTo", [target(l), true]); if (!r || r.state !== 1) cmd("playVideo"); }
+    else { if (!r || r.state === 1 || r.state === 3) cmd("pauseVideo"); if (!r || off > 0.8) cmd("seekTo", [l.pos, true]); }
     if (why) U.toast(why);
   };
   /* did the person on THIS phone pause / play / scrub? then tell the other phone */
   const watchUser = (r) => {
     const prev = W.last; W.last = { state: r.state, pos: r.pos, t: Date.now() };
-    const p = W.playing; if (!prev || !p || p.alone || p.c.kind !== "yt" || !W.line || W.line.t > Date.now() || Date.now() - W.lastApply < 2500) return;
+    const p = W.playing; if (!prev || !p || p.alone || p.c.kind !== "yt" || !W.line || W.line.t > now() || Date.now() - W.lastApply < 4000) return;
     if (prev.state === 1 && r.state === 2) W.publish(false, r.pos);
     else if (prev.state === 2 && r.state === 1) W.publish(true, r.pos);
-    else if (prev.state === 1 && r.state === 1) { const exp = prev.pos + (Date.now() - prev.t) / 1000; if (Math.abs(r.pos - exp) > 2.5) W.publish(true, r.pos); }
+    else if (prev.state === 1 && r.state === 1) { const exp = prev.pos + (Date.now() - prev.t) / 1000; if (Math.abs(r.pos - exp) > 4) W.publish(true, r.pos); }
   };
-  /* gentle drift correction every few seconds while watching together */
+  /* gentle drift correction: only when we are clearly off (>4s) twice in a row, at most every 12s, so it never "tweaks" */
+  let miss = 0;
   setInterval(() => {
-    const p = W.playing, l = W.line, r = W.rt; if (!p || p.alone || p.c.kind !== "yt" || !l || !r || l.t > Date.now() || Date.now() - W.lastApply < 3000) return;
-    if (l.playing && r.state === 1 && Math.abs(W.pos() - target(l)) > 3) { W.lastApply = Date.now(); cmd("seekTo", [target(l), true]); }
-    else if (!l.playing && r.state === 1) { W.lastApply = Date.now(); cmd("pauseVideo"); cmd("seekTo", [l.pos, true]); }
-  }, 1500);
+    const p = W.playing, l = W.line, r = W.rt; if (!p || p.alone || p.c.kind !== "yt" || !l || !r || l.t > now() || Date.now() - W.lastApply < 12000) { miss = 0; return; }
+    if (r.state !== 1 && r.state !== 2) { miss = 0; return; }                       // buffering / loading: leave it alone
+    if (l.playing && r.state === 1 && Math.abs(W.pos() - target(l)) > 4) { if (++miss >= 2) { miss = 0; W.lastApply = Date.now(); cmd("seekTo", [target(l), true]); } }
+    else if (!l.playing && r.state === 1) { if (++miss >= 2) { miss = 0; W.lastApply = Date.now(); cmd("pauseVideo"); cmd("seekTo", [l.pos, true]); } }
+    else miss = 0;
+  }, 2000);
 
   W.start = async (from) => {
     await W.merge(); const c = W.st.cur; if (!c) return;
-    const l = { id: uid(), by: me(), pos: from || 0, t: Date.now() + 10000, playing: true, vid: vidOf(c), start: true };
+    const l = { id: uid(), by: me(), pos: from || 0, t: now() + 10000, playing: true, vid: vidOf(c), start: true };
     W.st.line = l; W.st.ack = null; if (!(await W.save())) return;
     W.play({ kind: c.kind, id: c.id }, { line: l });
   };
@@ -169,15 +179,15 @@
   /* ---- what we do when the shared room changes ---- */
   const handle = (first) => {
     const l = W.st.line; if (!l) return;
-    if (first) { W.hLine = l.id; if (!(l.start && l.by !== me() && l.t > Date.now() - 20000 && !W.playing)) return; }
+    if (first) { W.hLine = l.id; if (!(l.start && l.by !== me() && l.t > now() - 20000 && !W.playing)) return; }
     else if (l.id === W.hLine) return; else W.hLine = l.id;
     if (l.by === me()) return;
     const c = W.st.cur; if (!c) return;
     const same = W.playing && W.playing.vid === l.vid;
     if (same && !W.playing.alone) { follow(l, l.playing ? `▶ ${her()} pressed play` : `⏸ ${her()} paused for both`); return; }
-    if (l.start && l.t > Date.now() - 20000 && vidOf(c) === l.vid) {
+    if (l.start && l.t > now() - 20000 && vidOf(c) === l.vid) {
       if (W.playing && W.playing.alone && !W.playing.list) { U.toast(`💞 ${her()} started watching together. Open Watch → Back to together`); return; }
-      U.toast(`💞 ${her()} is starting something to watch together…`); W.play({ kind: c.kind, id: c.id }, { line: l }); ackLine(l);
+      LN.notify.show(`💞 ${her()} is starting a watch together`, "Joining now…", { kind: "act", icon: "💞", link: "#love/watch", tag: "watch" }); W.play({ kind: c.kind, id: c.id }, { line: l }); ackLine(l);
     }
   };
   let booted = false, busy = false, pollT = 0;
@@ -201,10 +211,11 @@
       if (p && !p.alone && l && l.start && l.by === me()) return a && a.id === l.id && a.by !== me() ? { cls: "on", t: `✅ ${her()}'s phone joined. You're watching together` } : { cls: "", t: `⏳ Waiting for ${her()}'s phone to join… (she needs the garden open)` };
       if (p && !p.alone && l && l.by !== me()) return { cls: "on", t: `✅ Synced with ${her()}` };
       return { cls: W.pollOk ? "on" : "", t: W.pollOk ? "🟢 Connected to the shared room" : "Connecting to the shared room…" }; };
+    const chips = (pr, sy) => { const e1 = root.querySelector("#wpres"), e2 = root.querySelector("#wsync"); if (e1 && e1.textContent !== pr.t) { e1.className = "pchip " + pr.cls; e1.textContent = pr.t; } if (e2 && e2.textContent !== sy.t) { e2.className = "pchip " + sy.cls; e2.textContent = sy.t; } };
     const draw = () => {
       const st = W.st, c = st.cur, p = W.playing, pr = presence(), sy = syncInfo(), same = p && c && p.vid === vidOf(c), l = st.line;
       const joinable = !!(c && !same && l && l.vid === vidOf(c) && l.by !== me() && (l.playing || l.pos > 0));
-      const sig = JSON.stringify([c, st.queue, !!p && p.alone, same, pr.t, sy.t, l && l.id, joinable, p && p.title]); if (sig === shown) return; shown = sig;
+      const sig = JSON.stringify([c, st.queue, !!p && p.alone, same, joinable, p && p.title, !!l]); if (sig === shown) { chips(pr, sy); return; } shown = sig;
       const yt = c && c.kind === "yt";
       root.innerHTML = `<p class="pchip ${pr.cls}" id="wpres" role="status">${esc(pr.t)}</p><p class="pchip ${sy.cls}" id="wsync" role="status">${esc(sy.t)}</p>
         <div class="card">${c ? `<div class="wstage"><div id="wslot" class="wslot" data-vid="${esc(vidOf(c))}"><span class="muted">${same ? "" : c.kind === "sp" ? "🎵 Ready" : "🎬 Ready"}</span></div>

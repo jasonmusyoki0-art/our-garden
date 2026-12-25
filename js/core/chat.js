@@ -34,7 +34,7 @@
   };
 
   async function poll(force) {
-    if (busy || !C.enabled() || (document.hidden && !force)) return;
+    if (busy || !C.enabled() || (document.hidden && !force && !(LN.notify && LN.notify.canBg()))) return;
     busy = true;
     try {
       const rows = (await LN.db.recent("messages", 150)).slice().reverse(); // oldest first
@@ -54,7 +54,7 @@
       else {
         if (fresh.length > C.unread) {
           const m = fresh[fresh.length - 1];
-          U.toast(`💬 ${LN.ctx.name(m.author)}: ${m.text.length > 60 ? m.text.slice(0, 60) + "…" : m.text}`);
+          LN.notify.show("💬 " + LN.ctx.name(m.author), m.text.length > 90 ? m.text.slice(0, 90) + "…" : m.text, { kind: "msg", icon: "💬", link: "#chat", tag: "chat" });
         }
         C.unread = fresh.length;
       }
@@ -76,6 +76,7 @@
     try {
       const { pending: _p, ...row } = m;
       await LN.db.add("messages", row);
+      if (LN.push) LN.push.send({ title: "💬 " + LN.ctx.name(LN.ctx.who), body: text.length > 120 ? text.slice(0, 120) + "…" : text, link: "#chat", tag: "chat" });
       poll(true);
       return true;
     } catch (e) {

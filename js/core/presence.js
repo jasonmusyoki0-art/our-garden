@@ -21,7 +21,7 @@
   P.setGame = (g) => { if (myGame !== (g || "")) { myGame = g || ""; beat(); } };
 
   async function poll() {
-    if (!P.enabled() || document.hidden) return;
+    if (!P.enabled() || (document.hidden && !(LN.notify && LN.notify.canBg()))) return;
     let rows = [];
     try { rows = await LN.db.kvList("presence:" + LN.ctx.other + ":"); } catch (e) { return; }
     if (LN.prefs && LN.prefs.theirs().share_online === false) { P.known = false; P.online = false; emit(); return; }
@@ -39,7 +39,7 @@
     });
     if (newest) P.lastSeen = newest;
     P.online = on; P.game = game; P.known = true;
-    if (!first && on && !was && LN.ctx.who) U.toast(`💗 ${LN.ctx.name(LN.ctx.other)} just came online`);
+    if (!first && on && !was && LN.ctx.who) LN.notify.show(`💗 ${LN.ctx.name(LN.ctx.other)} is online`, "Say hi!", { kind: "online", icon: "💗", link: "#chat", tag: "online" });
     first = false;
     emit();
   }
@@ -48,6 +48,17 @@
     if (started || !P.enabled()) return;
     started = true;
     beat(); poll();
+    /* tell her phone (even if the garden is closed there) that I just arrived, at most once every 20 minutes */
+    const hello = async () => {
+      try {
+        if (document.hidden || !LN.push || !LN.ctx.who || (LN.prefs.shared.get("share_online") === false)) return;
+        const last = +localStorage.getItem("ln_hello") || 0; if (Date.now() - last < 20 * 60000) return;
+        if (!P.known || P.online) return;                 // she's already here, no need
+        localStorage.setItem("ln_hello", String(Date.now()));
+        LN.push.send({ title: `💗 ${LN.ctx.name(LN.ctx.who)} is online`, body: "Say hi!", link: "#chat", tag: "online" });
+      } catch (e) {}
+    };
+    setTimeout(hello, 7000); document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(hello, 4000); });
     setInterval(beat, 12000);
     setInterval(poll, 6000);
     document.addEventListener("visibilitychange", () => { if (document.hidden) beat(true); else { beat(); poll(); } });

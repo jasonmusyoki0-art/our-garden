@@ -238,3 +238,5 @@ body.on-chat #dock:not(.inpage)[style*="left"] { right: auto; }
 .dk-err { position: absolute; inset: 0; display: grid; place-content: center; gap: .5rem; text-align: center; padding: .8rem; background: #14082e; color: #f3e8ff; font-size: .85rem; z-index: 2; } .dk-err[hidden] { display: none; } .dk-err p { margin: 0; } .dk-err .btn { text-decoration: none; }
 #dock .dk-bar button[hidden] { display: none; }
 .pchip.local { opacity: .85; }
+/* v31: notification card */
+.nstat { margin: .2rem 0 .6rem; padding: .6rem .8rem; border-radius: 12px; background: var(--card2, rgba(0,0,0,.04)); border: 1px solid var(--line); font-size: .92rem; } .nstat.ok { border-color: #3aa76d; } .nstat.warn { border-color: #e0a030; }

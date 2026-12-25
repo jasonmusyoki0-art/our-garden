@@ -28,6 +28,11 @@ LN.views.settings = {
         <p class="muted">Mode: <b>${db.mode === "cloud" ? "☁️ Cloud (shared between you two)" : "🏠 Local (this device only)"}</b>. Auto-locks after ${LN.config.idleLockMinutes || "never"} min of inactivity.</p>
         <div class="row wrap"><button class="btn ghost" id="locknow">🔒 Lock now</button><button class="btn ghost" id="bk">⬇ Download a backup</button>${db.mode === "local" ? '<button class="btn ghost" id="chg">Change local code</button>' : ""}</div>
 
+      <section class="card" id="notifs">
+        <h3>🔔 Notifications</h3>
+        <div id="nbody"></div>
+      </section>
+
       <section class="card" id="privacy">
         <h3>Privacy & comfort</h3>
         <p class="muted">Your choices. Nothing is shared unless you want it to be 💗</p>
@@ -63,18 +68,48 @@ LN.views.settings = {
       ["shared", "typing", "Typing indicator", "Let them see when you're typing in chat."],
       ["shared", "notify", "Receive gentle notifications", "Little pings like a redeemed coupon or a new surprise."],
       ["shared", "share_mood", "Share my mood check-in", "Optional. A mood is never a demand for a reply."],
+      ["local", "xmas", "🎄 Christmas & New Year mode", "Snow, Santa, twinkling lights, festive colours and daily holiday wishes. Switch it off any time."],
       ["local", "calm", "Calm mode (less motion)", "Turns off floating petals, big animations and page-flower transitions on this device."],
       ["local", "sounds", "Game & app sounds", "Soft sound effects on this device."],
       ["local", "petals", "Falling petals", "The floating flowers in the background."],
       ["local", "names", "Names floating in the background", "Jason & Linet drifting softly behind the pages."]
     ];
     const paintSw = () => {
-      U.$("#sw", root).innerHTML = rows.map(([kind, k, t, d]) => { const on = kind === "shared" ? P.shared.get(k) !== false : !!P.get(k); return `<label class="sw"><span><b>${U.esc(t)}</b><small>${U.esc(d)}</small></span><input type="checkbox" data-k="${k}" data-kind="${kind}" ${on ? "checked" : ""}><i></i></label>`; }).join("") + (LN.notify.can() ? (Notification.permission === "denied" ? `<p class="muted">Phone notifications are blocked in your browser settings.</p>` : Notification.permission === "granted" && !LN.notify.off() ? `<button class="btn small ghost" id="offn">🔕 Turn off phone/computer notifications</button>` : `<div class="row wrap"><button class="btn small ghost" id="askn">🔔 Allow phone/computer notifications</button>${Notification.permission === "default" && LN.notify.off() ? "" : `<button class="btn small ghost" id="offn">🚫 Don't allow</button>`}</div>`) : "");
+      U.$("#sw", root).innerHTML = rows.map(([kind, k, t, d]) => { const on = kind === "shared" ? P.shared.get(k) !== false : k === "xmas" ? LN.holiday.on() : !!P.get(k); return `<label class="sw"><span><b>${U.esc(t)}</b><small>${U.esc(d)}</small></span><input type="checkbox" data-k="${k}" data-kind="${kind}" ${on ? "checked" : ""}><i></i></label>`; }).join("");
       U.$$("#sw input", root).forEach((c) => (c.onchange = () => { c.dataset.kind === "shared" ? P.shared.set(c.dataset.k, c.checked) : P.set(c.dataset.k, c.checked); }));
-      const an = U.$("#askn", root); if (an) an.onclick = async () => { LN.notify.setOff(false); await LN.notify.ask(); paintSw(); };
-      const on2 = U.$("#offn", root); if (on2) on2.onclick = () => { LN.notify.setOff(true); U.toast("Notifications are off on this device"); paintSw(); };
     };
     paintSw();
+    /* notifications card */
+    const N = LN.notify, her = ctx.name(ctx.other);
+    const nrows = [["n_popup", "Pop-ups inside the garden", "A little card at the top while you're using the site."], ["n_sound", "Ping sound", "A soft sound with each pop-up."], ["n_msgs", "New messages", `When ${her} writes to you in Chat.`], ["n_online", "When she's online", `When ${her} opens the garden.`], ["n_acts", "Little surprises", "Coupons, new memories, watch invites and other news."]];
+    const paintN = () => {
+      const i = N.info(), on = N.canSystem();
+      let st;
+      if (i.needInstall) st = `<p class="nstat warn">📱 <b>iPhone:</b> Apple only allows notifications for apps added to the Home Screen. In Safari tap <b>Share ⬆</b> → <b>Add to Home Screen</b>, open the garden from the new icon, then come back here and press Allow.</p>`;
+      else if (i.perm === "unsupported") st = `<p class="nstat warn">This browser can't show system notifications, but pop-ups inside the garden still work.</p>`;
+      else if (i.perm === "denied") st = `<p class="nstat warn">🚫 Blocked for this site. Tap the 🔒 (or ⓘ) next to the address bar → <b>Notifications</b> → <b>Allow</b>, then reload. On iPhone: Settings → Notifications → the garden.</p>`;
+      else if (on) st = `<p class="nstat ok">✅ On for this ${U.esc(i.device)}. You'll get pings even when the garden is in another tab or in the background.</p>`;
+      else if (i.perm === "granted") st = `<p class="nstat warn">🔕 Allowed, but switched off on this device.</p>`;
+      else st = `<p class="nstat">Not allowed yet on this ${U.esc(i.device)}.</p>`;
+      const btns = [];
+      if (!i.needInstall && i.perm !== "unsupported" && i.perm !== "denied") btns.push(on ? `<button class="btn small ghost" id="n-off">🔕 Turn off here</button>` : `<button class="btn small" id="n-on">🔔 Allow notifications</button>`);
+      if (LN.push && LN.push.supported()) { if (on) btns.push(`<button class="btn small ghost" id="n-pm">📲 Push test to MY phone</button>`); btns.push(`<button class="btn small ghost" id="n-pt">📲 Push test to ${U.esc(her)}'s phone</button>`); }
+      btns.push(`<button class="btn small ghost" id="n-test">▶ Test on this device</button>`, `<button class="btn small ghost" id="n-tp">💌 Send ${U.esc(her)} a test</button>`);
+      st += `<p class="nstat" id="n-pst">${LN.push && LN.push.supported() ? "📲 Checking background push…" : "📲 Background push needs the online version (cloud mode) in a browser that supports it."}</p>`;
+      U.$("#nbody", root).innerHTML = `${st}<div class="row wrap">${btns.join("")}</div><div class="switches">${nrows.map(([k, t, d]) => `<label class="sw"><span><b>${U.esc(t)}</b><small>${U.esc(d)}</small></span><input type="checkbox" data-nk="${k}" ${P.get(k) !== false ? "checked" : ""}><i></i></label>`).join("")}</div><p class="muted"><small>Everything here is free. With background push set up (docs/PUSH-SETUP.md) pings arrive even when the garden is closed, like WhatsApp.</small></p>`;
+      U.$$("[data-nk]", root).forEach((c) => (c.onchange = () => P.set(c.dataset.nk, c.checked)));
+      if (on && LN.push && LN.push.supported()) LN.push.active().then((a) => { const e = U.$("#n-pst", root); if (!e) return; if (a) { e.className = "nstat ok"; e.textContent = "📲 Background push is on: you'll get pings even when the garden is closed."; } else { e.className = "nstat warn"; e.textContent = "📲 Background push isn't set up on this device yet. Press 'Push test to MY phone' to set it up."; } });
+      const q = (id, f) => { const b = U.$(id, root); if (b) b.onclick = f; };
+      const pushTest = (toHer) => async () => { U.toast("Sending…"); if (!toHer) { const r = await LN.push.subscribe(); if (!r.ok) { U.toast("Couldn't subscribe: " + r.why, 5000); return paintN(); } }
+        const r2 = await LN.push.send({ me: !toHer, force: true, title: toHer ? "📲 " + ctx.name(ctx.who) + " sent you a test push" : "📲 Background push works!", body: toHer ? "If you see this, notifications work 💗" : "Close the garden and ask " + her + " to message you 💗", link: "#chat", tag: "test" });
+        U.toast(r2.ok ? (r2.sent ? "Sent to " + r2.sent + " device" + (r2.sent > 1 ? "s" : "") + " ✅ Watch for the notification" : r2.devices ? "Found " + r2.devices + " device(s) but delivery failed. Try again." : (toHer ? her + "'s phone hasn't allowed notifications yet. Ask her to open the garden and tap Allow." : "This device isn't registered yet. Try again.")) : r2.why === "not deployed" ? "The push server isn't set up yet. Follow docs/PUSH-SETUP.md" : "Server said: " + r2.why, 7000); };
+      q("#n-pm", pushTest(false)); q("#n-pt", pushTest(true));
+      q("#n-on", async () => { const r = await N.enable(); if (r === "granted") U.toast("Notifications are on 🔔"); else if (r === "denied") U.toast("Blocked. See the note above to allow it."); paintN(); });
+      q("#n-off", () => { N.setOff(true); U.toast("Turned off on this device"); paintN(); });
+      q("#n-test", async () => { const h = await N.test(); U.toast(h === "none" ? "Nothing could be shown. Check the note above." : "Sent 🔔"); });
+      q("#n-tp", async () => { U.toast((await N.testPartner()) ? `Sent to ${her} 💌 She'll get it within a few seconds` : `${her} has notifications switched off`); });
+    };
+    paintN();
     /* tools that live under "Us" */
     const ours = LN.tools.in("us");
     U.$("#ourtools", root).innerHTML = ours.map((t, i) => `<a class="tool" href="#us/${t.id}" style="--i:${i}"><span class="te">${t.icon}</span><b>${U.esc(t.name)}</b><small>${U.esc(t.desc)}</small></a>`).join("") || `<p class="muted">Nothing here yet.</p>`;

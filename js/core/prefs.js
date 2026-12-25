@@ -8,7 +8,7 @@
   const LN = window.LN;
   const P = (LN.prefs = {});
   const K = "ln_pref_";
-  const DEF = { calm: false, sounds: true, cursor: "", theme: "", mode: "auto", ambience: "", petals: true, names: true };
+  const DEF = { calm: false, sounds: true, cursor: "", theme: "", mode: "auto", ambience: "", petals: true, names: true, n_msgs: true, n_online: true, n_acts: true, n_sound: true, n_popup: true, xmas: null };
   const SHARED_DEF = { share_online: true, read_receipts: true, notify: true, share_mood: true, typing: true };
   P.get = (k) => { try { const v = localStorage.getItem(K + k); return v === null ? DEF[k] : JSON.parse(v); } catch (e) { return DEF[k]; } };
   P.set = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) {} P.apply(); (P._cb || []).forEach((f) => { try { f(k, v); } catch (e) {} }); };

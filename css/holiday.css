@@ -1,0 +1,38 @@
+/* 🎄 Christmas mode (only active when <html class="xmas">). Colours are !important so they win over the daily mood colour. */
+html.xmas { --accent: #c62839 !important; --accent-soft: #ffe1e4 !important; --purple: #2f8f5b; --line: rgba(198,40,57,.22) !important; --shadow: 0 10px 30px rgba(198,40,57,.16) !important; --pink-200: #ffd3d8 !important; --pink-300: #f4a3ab !important; --script: "Mountains of Christmas", "Dancing Script", cursive; }
+html.xmas:not([data-mode="dark"]):not([data-theme="midnight"]) { --bg: #fffaf6 !important; --bg2: #eaf6ee !important; --ink: #4a2230 !important; --muted: #8a5a62 !important; }
+html.xmas[data-mode="dark"], html.xmas[data-theme="midnight"] { --bg: #0e1a17 !important; --bg2: #1b0f14 !important; --accent: #ff6b78 !important; --accent-soft: rgba(255,107,120,.16) !important; --line: rgba(255,140,150,.35) !important; --card: rgba(24,36,32,.78) !important; }
+html.xmas h1, html.xmas h2, html.xmas .page-title, html.xmas .script { font-family: "Mountains of Christmas", "Dancing Script", cursive; letter-spacing: .01em; }
+html.xmas h2.page-title { color: var(--accent); text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+html.xmas .btn:not(.ghost) { background: linear-gradient(135deg, #c62839, #e04b57); color: #fff; border-color: transparent; }
+html.xmas .tabbar a.on .tic, html.xmas .tabbar a[aria-current] .tic { filter: hue-rotate(-20deg); }
+/* twinkling lights hanging from the header */
+html.xmas .top { position: sticky; }
+html.xmas .top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 10px; pointer-events: none; z-index: 2;
+  background: radial-gradient(circle at 10px 4px, #ff3b4e 0 4px, transparent 5px) 0 0/48px 10px repeat-x, radial-gradient(circle at 24px 6px, #ffd23f 0 4px, transparent 5px) 0 0/48px 10px repeat-x, radial-gradient(circle at 38px 4px, #3ddc84 0 4px, transparent 5px) 0 0/48px 10px repeat-x;
+  filter: drop-shadow(0 0 4px rgba(255,210,63,.8)); animation: xtwinkle 2.2s ease-in-out infinite alternate; }
+@keyframes xtwinkle { from { opacity: .55; } to { opacity: 1; } }
+#snow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 120; }
+.santa { position: fixed; left: -260px; z-index: 125; font-size: 2.2rem; white-space: nowrap; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); animation: santa 13s linear forwards; }
+@keyframes santa { from { transform: translateX(0) translateY(0); } 50% { transform: translateX(60vw) translateY(-14px); } to { transform: translateX(calc(100vw + 300px)) translateY(8px); } }
+#xwish { display: grid; gap: .2rem; margin: 0 0 1rem; border: 1.5px dashed var(--accent); background: linear-gradient(135deg, var(--accent-soft), rgba(61,220,132,.12)); } #xwish b { font-family: "Mountains of Christmas", cursive; font-size: 1.35rem; color: var(--accent); } #xwish span { font-size: .95rem; }
+#xgreet { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 1rem; background: rgba(10,20,16,.55); backdrop-filter: blur(4px); opacity: 0; transition: opacity .35s; } #xgreet.in { opacity: 1; }
+#xgreet .xcard { max-width: 420px; text-align: center; padding: 1.6rem 1.3rem; border-radius: 26px; background: var(--bg, #fff); color: var(--ink); border: 2px solid var(--accent); box-shadow: 0 20px 60px rgba(0,0,0,.4); transform: scale(.92); transition: transform .45s var(--spring, ease); } #xgreet.in .xcard { transform: none; }
+#xgreet h2 { font-family: "Mountains of Christmas", cursive; color: var(--accent); font-size: 1.9rem; } #xgreet .xemoji { font-size: 3rem; animation: xbounce 2s ease-in-out infinite; } @keyframes xbounce { 50% { transform: translateY(-6px) rotate(6deg); } }
+html.calm .santa, html.calm .top::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .santa, html.xmas .top::after, #xgreet .xemoji { animation: none; } .santa { display: none; } }
+body.fs-open #snow { display: none; }
+/* layers of snow along the edges of the screen */
+#snowedge { position: fixed; inset: 0; pointer-events: none; z-index: 119; }
+#snowedge i { position: absolute; display: block; }
+#snowedge .se-b { left: -10px; right: -10px; bottom: -6px; height: 30px; background: radial-gradient(ellipse 34px 16px at 50% 100%, #fff 0 98%, transparent 100%) 0 100%/52px 22px repeat-x, radial-gradient(ellipse 52px 22px at 50% 100%, #eaf3ff 0 98%, transparent 100%) 26px 100%/84px 30px repeat-x; filter: drop-shadow(0 -3px 5px rgba(120,160,220,.35)); }
+#snowedge .se-t { left: 0; right: 0; top: 0; height: 0; }
+#snowedge .se-t::before, #snowedge .se-t::after { content: ""; position: absolute; top: -4px; width: 120px; height: 46px; background: radial-gradient(ellipse 60px 24px at 50% 0, #fff 0 96%, transparent 100%); filter: drop-shadow(0 3px 4px rgba(120,160,220,.35)); } #snowedge .se-t::before { left: -30px; border-radius: 0 0 60% 40%; } #snowedge .se-t::after { right: -30px; }
+#snowedge .se-l, #snowedge .se-r { top: 25%; bottom: 8px; width: 16px; background: radial-gradient(ellipse 14px 30px at 0 50%, #fff 0 96%, transparent 100%) 0 0/16px 64px repeat-y; opacity: .95; filter: drop-shadow(2px 0 3px rgba(120,160,220,.3)); } #snowedge .se-l { left: -2px; } #snowedge .se-r { right: -2px; transform: scaleX(-1); }
+html[data-mode="dark"] #snowedge .se-b { filter: drop-shadow(0 -3px 6px rgba(160,200,255,.25)); }
+body.fs-open #snowedge { display: none; }
+/* notification prompt cards */
+.nprompt { position: fixed; inset: 0; z-index: 290; display: grid; place-items: center; padding: 1rem; background: rgba(20,10,40,.55); backdrop-filter: blur(4px); opacity: 0; transition: opacity .3s; } .nprompt.in { opacity: 1; }
+.ncard { max-width: 400px; width: 100%; text-align: center; padding: 1.4rem 1.2rem; border-radius: 24px; background: var(--bg, #fff); color: var(--ink); border: 1.5px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.4); } .ncard h3 { margin: .2rem 0 .5rem; } .ncard .btn { min-width: 8rem; }
+.nemoji { font-size: 2.6rem; } .nsteps { list-style: none; padding: 0; margin: .6rem 0; text-align: left; display: grid; gap: .6rem; } .nsteps li { display: flex; gap: .7rem; align-items: center; font-size: 1.02rem; padding: .6rem .7rem; border-radius: 14px; background: var(--accent-soft); } .nsteps li span { flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; }
+.narrow { font-size: 2.2rem; animation: nbounce 1s ease-in-out infinite; } @keyframes nbounce { 50% { transform: translateY(8px); } }
