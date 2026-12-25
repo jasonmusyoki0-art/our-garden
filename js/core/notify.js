@@ -33,7 +33,7 @@
   /* the actual system notification. Android Chrome only allows it through the service worker, so go through that when we can. */
   const sys = async (title, body, o) => {
     if (!N.canSystem()) return false;
-    const opt = { body, icon: "icons/icon-192.png", badge: "icons/badge-96.png", tag: o.tag || "garden", renotify: true, data: { link: o.link || "" } };
+    const opt = { body, icon: "icons/icon-512.png", badge: "icons/badge-96.png", tag: o.tag || "garden", renotify: true, data: { link: o.link || "" } };
     try {
       if (!window.LNNative && navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
         const reg = (await navigator.serviceWorker.getRegistration()) || (await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(r, 1500))]));
@@ -114,6 +114,7 @@
   };
   let asked = false;
   const startup = () => {
+    if (LN.welcomeDone !== true || document.querySelector(".nprompt")) return;
     if (asked || !LN.ctx.who || LN.db.mode !== "cloud" || document.hidden || document.getElementById("xgreet") || document.getElementById("lock") || document.querySelector(".intro,.onboard,.umodal.in")) return;
     const i = N.info(); if (i.native) { asked = true; return; }
     const st = ls("ln_nprompt") || "";
